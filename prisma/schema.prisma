@@ -1,0 +1,421 @@
+// Modèle de données du logiciel de gestion d'organisme de formation.
+// Chaque table métier porte organizationId : un organisme ne voit que ses données.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  TRAINER
+  LEARNER
+  CLIENT
+}
+
+enum SessionType {
+  INTER
+  INTRA
+}
+
+enum SessionStatus {
+  DRAFT
+  PLANNED
+  CONFIRMED
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+enum EnrollmentStatus {
+  PRE_REGISTERED
+  CONFIRMED
+  CANCELLED
+  WAITING_LIST
+}
+
+enum FunderType {
+  OPCO
+  CPF
+  FRANCE_TRAVAIL
+  REGION
+  COMPANY
+  OTHER
+}
+
+enum DocumentType {
+  QUOTE
+  AGREEMENT
+  CONTRACT
+  PROGRAM
+  CONVOCATION
+  RULES
+  ATTENDANCE_SHEET
+  COMPLETION_CERTIFICATE
+  END_OF_TRAINING_CERTIFICATE
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PARTIALLY_PAID
+  PAID
+  CANCELLED
+}
+
+enum SurveyType {
+  POSITIONING
+  KNOWLEDGE
+  HOT_SATISFACTION
+  COLD_SATISFACTION
+  CLIENT
+  TRAINER
+}
+
+model Organization {
+  id          String   @id @default(cuid())
+  name        String
+  siret       String?
+  nda         String? // numéro de déclaration d'activité
+  address     String?
+  postalCode  String?
+  city        String?
+  email       String?
+  phone       String?
+  logoUrl     String?
+  legalNotice String?
+  createdAt   DateTime @default(now())
+
+  users      User[]
+  categories Category[]
+  programs   Program[]
+  sessions   Session[]
+  companies  Company[]
+  learners   Learner[]
+  trainers   Trainer[]
+  funders    Funder[]
+  rooms      Room[]
+  templates  DocumentTemplate[]
+  invoices   Invoice[]
+  quotes     Quote[]
+  evidences  QualityEvidence[]
+}
+
+model User {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  email          String       @unique
+  name           String
+  passwordHash   String?
+  role           Role         @default(MANAGER)
+  createdAt      DateTime     @default(now())
+}
+
+model Category {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  programs       Program[]
+}
+
+model Program {
+  id                String       @id @default(cuid())
+  organizationId    String
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  categoryId        String?
+  category          Category?    @relation(fields: [categoryId], references: [id])
+  reference         String?
+  title             String
+  subtitle          String?
+  objectives        String?
+  prerequisites     String?
+  targetAudience    String?
+  durationHours     Decimal      @db.Decimal(6, 2)
+  durationDays      Decimal?     @db.Decimal(5, 2)
+  content           String?
+  teachingMethods   String?
+  evaluationMethods String?
+  accessibility     String?
+  accessDelay       String?
+  priceExclTax      Decimal?     @db.Decimal(10, 2)
+  vatRate           Decimal      @default(20) @db.Decimal(4, 2)
+  isPublished       Boolean      @default(false)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  sessions          Session[]
+}
+
+model Room {
+  id             String        @id @default(cuid())
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  address        String?
+  capacity       Int?
+  slots          SessionSlot[]
+}
+
+model Session {
+  id             String            @id @default(cuid())
+  organizationId String
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  programId      String
+  program        Program           @relation(fields: [programId], references: [id])
+  companyId      String? // client pour une session intra
+  company        Company?          @relation(fields: [companyId], references: [id])
+  reference      String?
+  type           SessionType       @default(INTER)
+  status         SessionStatus     @default(DRAFT)
+  location       String?
+  isRemote       Boolean           @default(false)
+  maxLearners    Int?
+  priceExclTax   Decimal?          @db.Decimal(10, 2)
+  startDate      DateTime?
+  endDate        DateTime?
+  createdAt      DateTime          @default(now())
+  slots          SessionSlot[]
+  trainers       SessionTrainer[]
+  enrollments    Enrollment[]
+  documents      Document[]
+  surveys        Survey[]
+  invoices       Invoice[]
+  quotes         Quote[]
+  evidences      QualityEvidence[]
+}
+
+model SessionSlot {
+  id          String       @id @default(cuid())
+  sessionId   String
+  session     Session      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  roomId      String?
+  room        Room?        @relation(fields: [roomId], references: [id])
+  startsAt    DateTime
+  endsAt      DateTime
+  isRemote    Boolean      @default(false)
+  attendances Attendance[]
+}
+
+model Company {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  siret          String?
+  address        String?
+  postalCode     String?
+  city           String?
+  email          String?
+  phone          String?
+  contactName    String?
+  createdAt      DateTime     @default(now())
+  learners       Learner[]
+  sessions       Session[]
+  enrollments    Enrollment[]
+  invoices       Invoice[]
+  quotes         Quote[]
+}
+
+model Learner {
+  id             String           @id @default(cuid())
+  organizationId String
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  companyId      String?
+  company        Company?         @relation(fields: [companyId], references: [id])
+  firstName      String
+  lastName       String
+  email          String?
+  phone          String?
+  jobTitle       String?
+  disability     Boolean          @default(false)
+  disabilityNote String?
+  createdAt      DateTime         @default(now())
+  enrollments    Enrollment[]
+  attendances    Attendance[]
+  responses      SurveyResponse[]
+}
+
+model Trainer {
+  id              String           @id @default(cuid())
+  organizationId  String
+  organization    Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  firstName       String
+  lastName        String
+  email           String?
+  phone           String?
+  skills          String?
+  isSubcontractor Boolean          @default(false)
+  dailyRate       Decimal?         @db.Decimal(10, 2)
+  createdAt       DateTime         @default(now())
+  sessions        SessionTrainer[]
+  attendances     Attendance[]
+}
+
+model SessionTrainer {
+  sessionId String
+  session   Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  trainerId String
+  trainer   Trainer @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+
+  @@id([sessionId, trainerId])
+}
+
+model Funder {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  type           FunderType
+  name           String
+  address        String?
+  email          String?
+  enrollments    Enrollment[]
+  invoices       Invoice[]
+}
+
+model Enrollment {
+  id           String           @id @default(cuid())
+  sessionId    String
+  session      Session          @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  learnerId    String
+  learner      Learner          @relation(fields: [learnerId], references: [id])
+  companyId    String?
+  company      Company?         @relation(fields: [companyId], references: [id])
+  funderId     String?
+  funder       Funder?          @relation(fields: [funderId], references: [id])
+  status       EnrollmentStatus @default(PRE_REGISTERED)
+  priceExclTax Decimal?         @db.Decimal(10, 2)
+  fundedAmount Decimal?         @db.Decimal(10, 2)
+  createdAt    DateTime         @default(now())
+  documents    Document[]
+
+  @@unique([sessionId, learnerId])
+}
+
+model Attendance {
+  id        String      @id @default(cuid())
+  slotId    String
+  slot      SessionSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  learnerId String?
+  learner   Learner?    @relation(fields: [learnerId], references: [id])
+  trainerId String?
+  trainer   Trainer?    @relation(fields: [trainerId], references: [id])
+  present   Boolean     @default(false)
+  signature String? // image de signature (data URL ou clé de stockage)
+  signedAt  DateTime?
+  ipAddress String?
+}
+
+model DocumentTemplate {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  type           DocumentType
+  name           String
+  body           String // contenu avec variables {{session.program.title}}
+  isDefault      Boolean      @default(false)
+  documents      Document[]
+}
+
+model Document {
+  id           String            @id @default(cuid())
+  type         DocumentType
+  templateId   String?
+  template     DocumentTemplate? @relation(fields: [templateId], references: [id])
+  sessionId    String?
+  session      Session?          @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  enrollmentId String?
+  enrollment   Enrollment?       @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  fileUrl      String?
+  sentAt       DateTime?
+  signedAt     DateTime?
+  createdAt    DateTime          @default(now())
+}
+
+model Quote {
+  id             String        @id @default(cuid())
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  number         String
+  companyId      String?
+  company        Company?      @relation(fields: [companyId], references: [id])
+  sessionId      String?
+  session        Session?      @relation(fields: [sessionId], references: [id])
+  issuedAt       DateTime      @default(now())
+  validUntil     DateTime?
+  acceptedAt     DateTime?
+  lines          InvoiceLine[]
+
+  @@unique([organizationId, number])
+}
+
+model Invoice {
+  id             String        @id @default(cuid())
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  number         String
+  companyId      String?
+  company        Company?      @relation(fields: [companyId], references: [id])
+  funderId       String? // facture adressée au financeur (subrogation)
+  funder         Funder?       @relation(fields: [funderId], references: [id])
+  sessionId      String?
+  session        Session?      @relation(fields: [sessionId], references: [id])
+  isCreditNote   Boolean       @default(false)
+  status         InvoiceStatus @default(DRAFT)
+  issuedAt       DateTime      @default(now())
+  dueAt          DateTime?
+  paidAmount     Decimal       @default(0) @db.Decimal(10, 2)
+  lines          InvoiceLine[]
+
+  @@unique([organizationId, number])
+}
+
+model InvoiceLine {
+  id        String   @id @default(cuid())
+  invoiceId String?
+  invoice   Invoice? @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  quoteId   String?
+  quote     Quote?   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  label     String
+  quantity  Decimal  @db.Decimal(10, 2)
+  unitPrice Decimal  @db.Decimal(10, 2)
+  vatRate   Decimal  @default(20) @db.Decimal(4, 2)
+}
+
+model Survey {
+  id        String           @id @default(cuid())
+  sessionId String
+  session   Session          @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  type      SurveyType
+  title     String
+  questions Json
+  responses SurveyResponse[]
+}
+
+model SurveyResponse {
+  id          String   @id @default(cuid())
+  surveyId    String
+  survey      Survey   @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  learnerId   String?
+  learner     Learner? @relation(fields: [learnerId], references: [id])
+  answers     Json
+  submittedAt DateTime @default(now())
+}
+
+model QualityEvidence {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  indicator      Int // indicateur Qualiopi de 1 à 32
+  sessionId      String?
+  session        Session?     @relation(fields: [sessionId], references: [id])
+  title          String
+  fileUrl        String?
+  note           String?
+  createdAt      DateTime     @default(now())
+}
