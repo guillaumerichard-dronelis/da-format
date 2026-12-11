@@ -196,3 +196,30 @@ export async function setAttendance(sessionId: string, slotId: string, learnerId
   }
   revalidatePath(`/sessions/${sessionId}`);
 }
+
+/* ---------- Évaluations ---------- */
+
+export async function createSurvey(sessionId: string, formData: FormData) {
+  const { session } = await ownedSession(sessionId);
+  const { defaultQuestions, typeInfo } = await import("@/lib/surveys");
+  const type = z.enum(["POSITIONING", "KNOWLEDGE", "HOT_SATISFACTION", "COLD_SATISFACTION", "TRAINER"]).parse(formData.get("type"));
+  const program = await db.program.findUniqueOrThrow({ where: { id: session.programId } });
+  await db.survey.create({ data: { sessionId, type, title: typeInfo(type).title, questions: defaultQuestions(type, program.objectives) } });
+  revalidatePath(`/sessions/${sessionId}`);
+}
+
+export async function toggleSurvey(sessionId: string, surveyId: string) {
+  await ownedSession(sessionId);
+  const survey = await db.survey.findFirst({ where: { id: surveyId, sessionId } });
+  if (!survey) return;
+  await db.survey.update({ where: { id: surveyId }, data: { isOpen: !survey.isOpen } });
+  revalidatePath(`/sessions/${sessionId}`);
+}
+
+export async function deleteSurvey(sessionId: string, surveyId: string) {
+  await ownedSession(sessionId);
+  const survey = await db.survey.findFirst({ where: { id: surveyId, sessionId }, include: { _count: { select: { responses: true } } } });
+  if (!survey || survey._count.responses > 0) return;
+  await db.survey.delete({ where: { id: surveyId } });
+  revalidatePath(`/sessions/${sessionId}`);
+}

@@ -72,3 +72,30 @@ export async function learnerSignOnTrainerDevice(slotId: string, learnerId: stri
   revalidatePath(`/extranet/session/${slot.sessionId}`);
   return { ok: true };
 }
+
+/** Réponse à une évaluation par le stagiaire ou le formateur connecté. */
+export async function answerSurvey(surveyId: string, _: State, formData: FormData): Promise<State> {
+  const user = await requireUser(["LEARNER", "TRAINER"]);
+  const { parseAnswers, typeInfo } = await import("@/lib/surveys");
+  const survey = await db.survey.findFirst({ where: { id: surveyId, isOpen: true, session: { organizationId: user.organizationId } } });
+  if (!survey) return { error: "Cette évaluation n'est plus ouverte" };
+  const audience = typeInfo(survey.type).audience;
+  let who: { learnerId: string } | { trainerId: string };
+  if (user.role === "LEARNER" && audience === "learner" && user.learnerId) {
+    const ok = await db.enrollment.findFirst({ where: { sessionId: survey.sessionId, learnerId: user.learnerId, status: { in: ["PRE_REGISTERED", "CONFIRMED"] } } });
+    if (!ok) return { error: "Accès refusé" };
+    who = { learnerId: user.learnerId };
+  } else if (user.role === "TRAINER" && audience === "trainer" && user.trainerId) {
+    const ok = await db.sessionTrainer.findFirst({ where: { sessionId: survey.sessionId, trainerId: user.trainerId } });
+    if (!ok) return { error: "Accès refusé" };
+    who = { trainerId: user.trainerId };
+  } else return { error: "Accès refusé" };
+
+  const { answers, error } = parseAnswers(survey.questions as never, formData);
+  if (error || !answers) return { error };
+  const exists = await db.surveyResponse.findFirst({ where: { surveyId, ...who } });
+  if (exists) return { error: "Vous avez déjà répondu" };
+  await db.surveyResponse.create({ data: { surveyId, answers, ...who } });
+  revalidatePath("/extranet");
+  return { ok: true };
+}

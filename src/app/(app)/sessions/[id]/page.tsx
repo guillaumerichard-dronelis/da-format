@@ -7,8 +7,9 @@ import { enrollmentStatuses, label } from "@/lib/session-labels";
 import { EnrollmentForm, SessionForm, SlotForm } from "../forms";
 import { StatusBadge } from "../status-badge";
 import { invoiceSession } from "../../facturation/actions";
+import { surveyTypes, typeInfo } from "@/lib/surveys";
 import {
-  addEnrollment, addSlot, setAttendance, addTrainer, deleteSession, deleteSlot, removeEnrollment, removeTrainer, setEnrollmentStatus, updateSession,
+  addEnrollment, addSlot, setAttendance, createSurvey, toggleSurvey, deleteSurvey, addTrainer, deleteSession, deleteSlot, removeEnrollment, removeTrainer, setEnrollmentStatus, updateSession,
 } from "../actions";
 
 const dayFmt = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -23,6 +24,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
       program: true,
       slots: { orderBy: { startsAt: "asc" }, include: { attendances: true } },
       trainers: { include: { trainer: true } },
+      surveys: { include: { _count: { select: { responses: true } } }, orderBy: { createdAt: "asc" } },
       enrollments: { include: { learner: true, company: true, funder: true }, orderBy: { createdAt: "asc" } },
     },
   });
@@ -191,6 +193,37 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
           </form>
         )}
         <p className="text-xs text-slate-500">Statuts : {enrollmentStatuses.map((s) => label(enrollmentStatuses, s.value)).join(", ")}. Une inscription au-delà des places disponibles passe en liste d&apos;attente.</p>
+      </section>
+
+      <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-5">
+        <h2 className="text-lg font-semibold">Évaluations</h2>
+        <ul className="divide-y divide-slate-100 text-sm">
+          {session.surveys.map((sv) => {
+            const info = typeInfo(sv.type);
+            const expected = info.audience === "trainer" ? session.trainers.length : active;
+            return (
+              <li key={sv.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span>
+                  <Link href={`/sessions/${session.id}/evaluations/${sv.id}`} className="font-medium text-brand-700 hover:underline">{sv.title}</Link>
+                  <span className="ml-2 text-slate-500">{sv._count.responses} / {expected} réponse{sv._count.responses > 1 ? "s" : ""}</span>
+                  {!sv.isOpen && <span className="ml-2 rounded bg-slate-100 px-1.5 text-xs text-slate-500">fermé</span>}
+                </span>
+                <span className="flex gap-3 text-xs">
+                  <form action={toggleSurvey.bind(null, session.id, sv.id)}><button className="text-brand-700 hover:underline">{sv.isOpen ? "Fermer" : "Rouvrir"}</button></form>
+                  {sv._count.responses === 0 && <form action={deleteSurvey.bind(null, session.id, sv.id)}><button className="text-red-600 hover:underline">Supprimer</button></form>}
+                </span>
+              </li>
+            );
+          })}
+          {session.surveys.length === 0 && <li className="py-2 text-slate-500">Aucune évaluation.</li>}
+        </ul>
+        <form action={createSurvey.bind(null, session.id)} className="flex flex-wrap items-end gap-3">
+          <select name="type" className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+            {surveyTypes.filter((t) => !session.surveys.some((sv) => sv.type === t.value)).map((t) => <option key={t.value} value={t.value}>{t.label} : {t.hint}</option>)}
+          </select>
+          <button className="rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">Ajouter l&apos;évaluation</button>
+        </form>
+        <p className="text-xs text-slate-500">Les stagiaires et formateurs répondent depuis leur extranet tant que l&apos;évaluation est ouverte.</p>
       </section>
 
       <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-5">
