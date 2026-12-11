@@ -29,3 +29,4 @@ Stack : Next.js 15 (App Router, TypeScript), Tailwind CSS 4, Prisma 6, PostgreSQ
 - [x] BPF pré-rempli (cadres C, E, F-1, F-3, F-4) et tableau de bord Qualiopi (32 indicateurs, preuves automatiques et manuelles)
 - [x] CRM : opportunités par étape (pipeline), tâches de relance, historique des échanges, conversion en devis
 - [x] Catalogue public en ligne (`/catalogue/<adresse>`) : recherche, fiches formation, sessions à venir et places restantes, demande d'inscription qui crée une opportunité dans le CRM
+- [x] Extranet entreprise : suivi des inscriptions et de la présence des salariés, conventions, émargements, attestations, factures, acceptation des devis en ligne

@@ -1,11 +1,11 @@
-import { requireUser, roleLabels } from "@/lib/auth";
+import { EXTRANET_ROLES, requireUser, roleLabels } from "@/lib/auth";
 import { logout } from "@/app/auth/actions";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
 export default async function ExtranetLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireUser(["LEARNER", "TRAINER"]);
+  const user = await requireUser(EXTRANET_ROLES);
   return (
     <div className="min-h-screen">
       <header className="border-b border-slate-200 bg-white">

@@ -115,7 +115,7 @@ export async function EntityEditPage({ kind, id }: { kind: EntityKind; id: strin
         relations={await relationOptions(org.id)}
         submitLabel="Enregistrer"
       />
-      {(kind === "learner" || kind === "trainer") && <ExtranetAccess kind={kind} id={id} />}
+      {(kind === "learner" || kind === "trainer" || kind === "company") && <ExtranetAccess kind={kind} id={id} />}
       <form action={deleteEntity.bind(null, kind, id)}>
         <button className="text-sm text-red-600 hover:underline">Supprimer</button>
       </form>
@@ -123,8 +123,8 @@ export async function EntityEditPage({ kind, id }: { kind: EntityKind; id: strin
   );
 }
 
-async function ExtranetAccess({ kind, id }: { kind: "learner" | "trainer"; id: string }) {
-  const user = await db.user.findFirst({ where: kind === "learner" ? { learnerId: id } : { trainerId: id } });
+async function ExtranetAccess({ kind, id }: { kind: "learner" | "trainer" | "company"; id: string }) {
+  const user = await db.user.findFirst({ where: kind === "learner" ? { learnerId: id } : kind === "trainer" ? { trainerId: id } : { companyId: id, role: "CLIENT" } });
   const active = Boolean(user?.isActive);
   return (
     <section className="max-w-3xl space-y-3 rounded-lg border border-slate-200 bg-white p-5">
@@ -134,7 +134,9 @@ async function ExtranetAccess({ kind, id }: { kind: "learner" | "trainer"; id: s
           ? `Accès actif (identifiant ${user!.email}, dernière connexion : ${formatDate(user!.lastLoginAt)}).`
           : kind === "learner"
             ? "Le stagiaire pourra consulter ses convocations et documents, et signer les feuilles d'émargement."
-            : "Le formateur pourra consulter son planning et faire émarger les stagiaires."}
+            : kind === "trainer"
+              ? "Le formateur pourra consulter son planning et faire émarger les stagiaires."
+              : "L'entreprise pourra suivre les inscriptions et la présence de ses salariés, télécharger conventions, attestations et factures, et accepter ses devis en ligne. L'identifiant est l'email de la fiche."}
       </p>
       <AccessForm action={grantExtranetAccess.bind(null, kind, id)} hasAccess={active} />
       {active && (
