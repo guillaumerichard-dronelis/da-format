@@ -6,6 +6,7 @@ import { formatEuros } from "@/lib/format";
 import { enrollmentStatuses, label } from "@/lib/session-labels";
 import { EnrollmentForm, SessionForm, SlotForm } from "../forms";
 import { StatusBadge } from "../status-badge";
+import { SessionElearning } from "./elearning-section";
 import { invoiceSession } from "../../facturation/actions";
 import { surveyTypes, typeInfo } from "@/lib/surveys";
 import {
@@ -194,6 +195,12 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
         )}
         <p className="text-xs text-slate-500">Statuts : {enrollmentStatuses.map((s) => label(enrollmentStatuses, s.value)).join(", ")}. Une inscription au-delà des places disponibles passe en liste d&apos;attente.</p>
       </section>
+
+      <SessionElearning
+        sessionId={session.id}
+        organizationId={org.id}
+        learners={session.enrollments.filter((e) => e.status === "PRE_REGISTERED" || e.status === "CONFIRMED").map((e) => e.learner)}
+      />
 
       <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-5">
         <h2 className="text-lg font-semibold">Évaluations</h2>

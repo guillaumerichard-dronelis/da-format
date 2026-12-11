@@ -8,6 +8,7 @@ const sections: { href: string; label: string; soon?: boolean }[] = [
   { href: "/", label: "Tableau de bord" },
   { href: "/formations", label: "Formations" },
   { href: "/sessions", label: "Sessions" },
+  { href: "/elearning", label: "E-learning" },
   { href: "/stagiaires", label: "Stagiaires" },
   { href: "/entreprises", label: "Entreprises" },
   { href: "/formateurs", label: "Formateurs" },
