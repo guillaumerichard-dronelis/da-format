@@ -98,7 +98,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
         <h2 className="text-lg font-semibold">Inscriptions</h2>
         <table className="w-full text-sm">
           <thead className="text-left text-slate-500">
-            <tr><th className="py-2 font-medium">Stagiaire</th><th className="py-2 font-medium">Entreprise</th><th className="py-2 font-medium">Financeur</th><th className="py-2 font-medium">Statut</th><th /></tr>
+            <tr><th className="py-2 font-medium">Stagiaire</th><th className="py-2 font-medium">Entreprise</th><th className="py-2 font-medium">Financeur</th><th className="py-2 font-medium">Statut</th><th className="py-2 font-medium">Documents</th><th /></tr>
           </thead>
           <tbody>
             {session.enrollments.map((e) => (
@@ -114,12 +114,22 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
                     <button className="text-xs text-brand-700 hover:underline">OK</button>
                   </form>
                 </td>
+                <td className="py-2 text-xs">
+                  {(e.status === "PRE_REGISTERED" || e.status === "CONFIRMED") && (
+                    <span className="flex gap-2">
+                      {!e.companyId && <a target="_blank" className="text-brand-700 hover:underline" href={`/sessions/${session.id}/documents/convention?inscription=${e.id}`}>Contrat</a>}
+                      <a target="_blank" className="text-brand-700 hover:underline" href={`/sessions/${session.id}/documents/convocation?inscription=${e.id}`}>Convocation</a>
+                      <a target="_blank" className="text-brand-700 hover:underline" href={`/sessions/${session.id}/documents/certificat-realisation?inscription=${e.id}`}>Certificat</a>
+                      <a target="_blank" className="text-brand-700 hover:underline" href={`/sessions/${session.id}/documents/attestation?inscription=${e.id}`}>Attestation</a>
+                    </span>
+                  )}
+                </td>
                 <td className="py-2 text-right">
                   <form action={removeEnrollment.bind(null, session.id, e.id)}><button className="text-xs text-red-600 hover:underline">Désinscrire</button></form>
                 </td>
               </tr>
             ))}
-            {session.enrollments.length === 0 && <tr><td colSpan={5} className="py-2 text-slate-500">Aucun inscrit.</td></tr>}
+            {session.enrollments.length === 0 && <tr><td colSpan={6} className="py-2 text-slate-500">Aucun inscrit.</td></tr>}
           </tbody>
         </table>
         <EnrollmentForm
@@ -128,6 +138,31 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
           funders={funders.map((f) => ({ value: f.id, label: f.name }))}
         />
         <p className="text-xs text-slate-500">Statuts : {enrollmentStatuses.map((s) => label(enrollmentStatuses, s.value)).join(", ")}. Une inscription au-delà des places disponibles passe en liste d&apos;attente.</p>
+      </section>
+
+      <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-5">
+        <h2 className="text-lg font-semibold">Documents</h2>
+        <div className="flex flex-wrap gap-2 text-sm">
+          {[
+            { doc: "programme", label: "Programme" },
+            { doc: "emargement", label: "Feuilles d'émargement" },
+            { doc: "convocation", label: "Convocations (tous)" },
+            { doc: "certificat-realisation", label: "Certificats de réalisation (tous)" },
+            { doc: "attestation", label: "Attestations de fin de formation (tous)" },
+          ].map((d) => (
+            <a key={d.doc} href={`/sessions/${session.id}/documents/${d.doc}`} target="_blank" className="rounded-md border border-slate-300 px-3 py-1.5 hover:bg-slate-50">
+              {d.label}
+            </a>
+          ))}
+          {[...new Map(session.enrollments.filter((e) => e.company && e.status !== "CANCELLED" && e.status !== "WAITING_LIST").map((e) => [e.companyId, e.company!])).values()].map((c) => (
+            <a key={c.id} href={`/sessions/${session.id}/documents/convention?entreprise=${c.id}`} target="_blank" className="rounded-md border border-slate-300 px-3 py-1.5 hover:bg-slate-50">
+              Convention {c.name}
+            </a>
+          ))}
+        </div>
+        <p className="text-xs text-slate-500">
+          Les documents par stagiaire sont dans le tableau des inscriptions. Renseignez SIRET et NDA dans les <Link href="/parametres" className="underline">paramètres</Link>.
+        </p>
       </section>
 
       <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-5">
