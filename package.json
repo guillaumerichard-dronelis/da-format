@@ -13,6 +13,7 @@
   "dependencies": {
     "@prisma/client": "^6.19.3",
     "@react-pdf/renderer": "^4.9.2",
+    "bcryptjs": "^3.0.3",
     "next": "15.5.29",
     "prisma": "^6.19.3",
     "react": "19.1.0",

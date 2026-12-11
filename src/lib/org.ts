@@ -1,11 +1,7 @@
-import { db } from "./db";
+import { requireUser, STAFF_ROLES } from "./auth";
 
-/**
- * Organisme courant. Tant que l'authentification n'est pas branchée,
- * on prend le premier organisme (créé par le seed).
- */
+/** Organisme de l'utilisateur connecté (back-office : administrateurs et gestionnaires). */
 export async function getCurrentOrganization() {
-  const org = await db.organization.findFirst({ orderBy: { createdAt: "asc" } });
-  if (!org) throw new Error("Aucun organisme : lancez `npm run db:seed`.");
-  return org;
+  const user = await requireUser(STAFF_ROLES);
+  return user.organization;
 }
