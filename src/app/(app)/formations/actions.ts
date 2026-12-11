@@ -33,6 +33,8 @@ const programSchema = z.object({
   accessDelay: optionalText,
   priceExclTax: optionalNumber,
   isPublished: z.string().optional().transform((v) => v === "on"),
+  certifying: z.string().optional().transform((v) => v === "on"),
+  nsfCode: optionalText,
 });
 
 export type FormState = { errors?: Record<string, string[] | undefined> };
@@ -41,7 +43,7 @@ function parse(formData: FormData) {
   const raw = Object.fromEntries(
     Object.keys(programSchema.shape).map((k) => [k, (formData.get(k) as string | null) ?? undefined]),
   );
-  for (const k of Object.keys(raw)) if (k !== "isPublished" && raw[k] === undefined) raw[k] = "";
+  for (const k of Object.keys(raw)) if (k !== "isPublished" && k !== "certifying" && raw[k] === undefined) raw[k] = "";
   return programSchema.safeParse(raw);
 }
 
