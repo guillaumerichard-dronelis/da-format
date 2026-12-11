@@ -11,7 +11,7 @@ Stack : Next.js 15 (App Router, TypeScript), Tailwind CSS 4, Prisma 6, PostgreSQ
 3. `npm install`
 4. `npm run db:migrate` (crée les tables)
 5. `npm run db:seed` (organisme et formations de démonstration)
-6. `npm run dev` puis ouvrir http://localhost:3000
+6. `npm run dev` puis ouvrir http://localhost:3000 et se connecter avec `admin@demo.fr` / `demo-da-format` (modifiable via `ADMIN_EMAIL` et `ADMIN_PASSWORD` avant le seed). Changer ce mot de passe dans « Mon compte ».
 
 ## Avancement
 
@@ -23,4 +23,4 @@ Stack : Next.js 15 (App Router, TypeScript), Tailwind CSS 4, Prisma 6, PostgreSQ
 - [x] Documents PDF : programme, convention ou contrat, convocation, émargement, certificat de réalisation, attestation de fin de formation
 - [x] Paramètres de l'organisme (SIRET, NDA, adresse)
 - [x] Facturation : devis, factures, avoirs, subrogation financeur, paiements, PDF
-- [ ] Authentification et rôles
+- [x] Authentification (sessions en base, mots de passe bcrypt), rôles administrateur et gestionnaire, gestion des utilisateurs

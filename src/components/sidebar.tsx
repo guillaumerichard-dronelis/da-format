@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { logout } from "@/app/auth/actions";
 
 const sections = [
   { href: "/", label: "Tableau de bord" },
@@ -16,7 +17,7 @@ const sections = [
   { href: "/parametres", label: "Paramètres" },
 ];
 
-export function Sidebar({ orgName }: { orgName: string }) {
+export function Sidebar({ orgName, userName, isAdmin }: { orgName: string; userName: string; isAdmin: boolean }) {
   const pathname = usePathname();
   return (
     <aside className="flex w-60 shrink-0 flex-col border-r border-slate-200 bg-white">
@@ -26,7 +27,7 @@ export function Sidebar({ orgName }: { orgName: string }) {
       </div>
       <nav className="flex flex-col gap-0.5 px-3">
         {sections.map((s) => {
-          const active = s.href === "/" ? pathname === "/" : pathname.startsWith(s.href);
+          const active = s.href === "/" ? pathname === "/" : s.href === "/parametres" ? pathname === "/parametres" : pathname.startsWith(s.href);
           if (s.soon)
             return (
               <span key={s.href} className="flex items-center justify-between rounded-md px-3 py-2 text-sm text-slate-400">
@@ -44,7 +45,18 @@ export function Sidebar({ orgName }: { orgName: string }) {
             </Link>
           );
         })}
+        {isAdmin && (
+          <Link href="/parametres/utilisateurs" className={`rounded-md px-3 py-2 text-sm ${pathname.startsWith("/parametres/utilisateurs") ? "bg-brand-50 font-semibold text-brand-700" : "text-slate-700 hover:bg-slate-100"}`}>
+            Utilisateurs
+          </Link>
+        )}
       </nav>
+      <div className="mt-auto border-t border-slate-200 px-5 py-4 text-sm">
+        <Link href="/compte" className="block truncate font-medium text-slate-700 hover:underline">{userName}</Link>
+        <form action={logout}>
+          <button className="text-xs text-slate-500 hover:underline">Se déconnecter</button>
+        </form>
+      </div>
     </aside>
   );
 }

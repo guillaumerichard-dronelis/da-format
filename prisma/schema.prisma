@@ -127,14 +127,30 @@ model Organization {
 }
 
 model User {
-  id             String       @id @default(cuid())
+  id             String        @id @default(cuid())
   organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  email          String       @unique
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  email          String        @unique
   name           String
   passwordHash   String?
-  role           Role         @default(MANAGER)
-  createdAt      DateTime     @default(now())
+  role           Role          @default(MANAGER)
+  // Lien vers la fiche métier pour les accès extranet
+  learnerId      String?       @unique
+  trainerId      String?       @unique
+  isActive       Boolean       @default(true)
+  lastLoginAt    DateTime?
+  createdAt      DateTime      @default(now())
+  sessions       AuthSession[]
+}
+
+model AuthSession {
+  id        String   @id // empreinte SHA-256 du jeton du cookie
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }
 
 model Category {
