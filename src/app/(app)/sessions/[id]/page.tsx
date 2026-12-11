@@ -8,7 +8,7 @@ import { EnrollmentForm, SessionForm, SlotForm } from "../forms";
 import { StatusBadge } from "../status-badge";
 import { invoiceSession } from "../../facturation/actions";
 import {
-  addEnrollment, addSlot, addTrainer, deleteSession, deleteSlot, removeEnrollment, removeTrainer, setEnrollmentStatus, updateSession,
+  addEnrollment, addSlot, setAttendance, addTrainer, deleteSession, deleteSlot, removeEnrollment, removeTrainer, setEnrollmentStatus, updateSession,
 } from "../actions";
 
 const dayFmt = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -21,7 +21,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
     where: { id, organizationId: org.id },
     include: {
       program: true,
-      slots: { orderBy: { startsAt: "asc" } },
+      slots: { orderBy: { startsAt: "asc" }, include: { attendances: true } },
       trainers: { include: { trainer: true } },
       enrollments: { include: { learner: true, company: true, funder: true }, orderBy: { createdAt: "asc" } },
     },
@@ -75,6 +75,51 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
         </ul>
         <SlotForm action={addSlot.bind(null, session.id)} />
       </section>
+
+      {session.slots.length > 0 && session.enrollments.some((e) => e.status === "PRE_REGISTERED" || e.status === "CONFIRMED") && (
+        <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-5">
+          <h2 className="text-lg font-semibold">Émargement</h2>
+          <div className="overflow-x-auto">
+            <table className="text-sm">
+              <thead>
+                <tr className="text-left text-slate-500">
+                  <th className="py-2 pr-4 font-medium">Stagiaire</th>
+                  {session.slots.map((sl) => (
+                    <th key={sl.id} className="px-2 py-2 text-xs font-medium">{dayFmt.format(sl.startsAt).split(" ").slice(0, 3).join(" ")}<br />{timeFmt.format(sl.startsAt)}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {session.enrollments.filter((e) => e.status === "PRE_REGISTERED" || e.status === "CONFIRMED").map((e) => (
+                  <tr key={e.id} className="border-t border-slate-100">
+                    <td className="py-2 pr-4">{e.learner.firstName} {e.learner.lastName}</td>
+                    {session.slots.map((sl) => {
+                      const a = sl.attendances.find((x) => x.learnerId === e.learnerId);
+                      return (
+                        <td key={sl.id} className="px-2 py-2 text-center text-xs">
+                          {a?.signature ? (
+                            <span className="text-brand-700" title={`Signé le ${a.signedAt?.toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}`}>✍ signé</span>
+                          ) : a ? (
+                            <form action={setAttendance.bind(null, session.id, sl.id, e.learnerId, "clear")}>
+                              <button className={a.present ? "text-brand-700" : "text-red-600"} title="Cliquer pour effacer">{a.present ? "présent" : "absent"}</button>
+                            </form>
+                          ) : (
+                            <span className="flex justify-center gap-1">
+                              <form action={setAttendance.bind(null, session.id, sl.id, e.learnerId, "present")}><button className="rounded border border-slate-300 px-1">P</button></form>
+                              <form action={setAttendance.bind(null, session.id, sl.id, e.learnerId, "absent")}><button className="rounded border border-slate-300 px-1">A</button></form>
+                            </span>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-slate-500">Les stagiaires et formateurs signent depuis leur extranet. P / A : saisie manuelle de la présence ou de l&apos;absence (sans signature). Les heures réalisées des certificats suivent cet émargement.</p>
+        </section>
+      )}
 
       <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-5">
         <h2 className="text-lg font-semibold">Formateurs</h2>

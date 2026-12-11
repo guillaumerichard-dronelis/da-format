@@ -6,6 +6,9 @@ import { db } from "@/lib/db";
 import { getCurrentOrganization } from "@/lib/org";
 import { EntityForm } from "./entity-form";
 import { deleteEntity, saveEntity } from "./actions";
+import { AccessForm } from "./access-form";
+import { grantExtranetAccess, revokeExtranetAccess } from "./access";
+import { formatDate } from "@/lib/format";
 
 function cell(row: Record<string, unknown>, key: string): string {
   const value = key.split(".").reduce<unknown>((acc, k) => (acc as Record<string, unknown> | null)?.[k], row);
@@ -112,9 +115,33 @@ export async function EntityEditPage({ kind, id }: { kind: EntityKind; id: strin
         relations={await relationOptions(org.id)}
         submitLabel="Enregistrer"
       />
+      {(kind === "learner" || kind === "trainer") && <ExtranetAccess kind={kind} id={id} />}
       <form action={deleteEntity.bind(null, kind, id)}>
         <button className="text-sm text-red-600 hover:underline">Supprimer</button>
       </form>
     </div>
+  );
+}
+
+async function ExtranetAccess({ kind, id }: { kind: "learner" | "trainer"; id: string }) {
+  const user = await db.user.findFirst({ where: kind === "learner" ? { learnerId: id } : { trainerId: id } });
+  const active = Boolean(user?.isActive);
+  return (
+    <section className="max-w-3xl space-y-3 rounded-lg border border-slate-200 bg-white p-5">
+      <h2 className="text-lg font-semibold">Accès extranet</h2>
+      <p className="text-sm text-slate-500">
+        {active
+          ? `Accès actif (identifiant ${user!.email}, dernière connexion : ${formatDate(user!.lastLoginAt)}).`
+          : kind === "learner"
+            ? "Le stagiaire pourra consulter ses convocations et documents, et signer les feuilles d'émargement."
+            : "Le formateur pourra consulter son planning et faire émarger les stagiaires."}
+      </p>
+      <AccessForm action={grantExtranetAccess.bind(null, kind, id)} hasAccess={active} />
+      {active && (
+        <form action={revokeExtranetAccess.bind(null, kind, id)}>
+          <button className="text-sm text-red-600 hover:underline">Désactiver l&apos;accès</button>
+        </form>
+      )}
+    </section>
   );
 }
