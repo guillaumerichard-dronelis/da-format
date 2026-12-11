@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { EXTRANET_ROLES, requireUser } from "@/lib/auth";
+import { ClientHome } from "./client-home";
 import { canSign } from "@/lib/attendance";
 import { SignaturePad } from "@/components/signature-pad";
 import { learnerSign } from "./actions";
 import { date, day, time } from "./format";
 
 export default async function ExtranetHome() {
-  const user = await requireUser(["LEARNER", "TRAINER"]);
+  const user = await requireUser(EXTRANET_ROLES);
+  if (user.role === "CLIENT") return <ClientHome companyId={user.companyId} />;
   return user.role === "LEARNER" ? <LearnerHome learnerId={user.learnerId} /> : <TrainerHome trainerId={user.trainerId} />;
 }
 

@@ -51,11 +51,13 @@ export const getCurrentUser = cache(async () => {
 });
 
 export const STAFF_ROLES: Role[] = ["ADMIN", "MANAGER"];
+export const EXTRANET_ROLES: Role[] = ["LEARNER", "TRAINER", "CLIENT"];
+export const homeFor = (role: Role) => (EXTRANET_ROLES.includes(role) ? "/extranet" : "/");
 
 export async function requireUser(roles?: Role[]) {
   const user = await getCurrentUser();
   if (!user) redirect("/connexion");
-  if (roles && !roles.includes(user.role)) redirect(user.role === "TRAINER" || user.role === "LEARNER" ? "/extranet" : "/connexion");
+  if (roles && !roles.includes(user.role)) redirect(EXTRANET_ROLES.includes(user.role) ? "/extranet" : "/connexion");
   return user;
 }
 

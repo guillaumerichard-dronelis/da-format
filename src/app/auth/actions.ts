@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { createSession, destroySession, hashPassword, requireUser, validatePassword, verifyPassword } from "@/lib/auth";
+import { createSession, homeFor, destroySession, hashPassword, requireUser, validatePassword, verifyPassword } from "@/lib/auth";
 
 export type AuthState = { error?: string; ok?: boolean };
 
@@ -24,7 +24,7 @@ export async function login(_: AuthState, formData: FormData): Promise<AuthState
   }
   attempts.delete(email);
   await createSession(user.id);
-  redirect(user.role === "TRAINER" || user.role === "LEARNER" ? "/extranet" : "/");
+  redirect(homeFor(user.role));
 }
 
 export async function logout() {
