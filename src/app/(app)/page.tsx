@@ -13,7 +13,7 @@ export default async function DashboardPage() {
   ]);
   const tiles = [
     { label: "Formations au catalogue", value: programs, href: "/formations" },
-    { label: "Sessions", value: sessions },
+    { label: "Sessions", value: sessions, href: "/sessions" },
     { label: "Stagiaires", value: learners, href: "/stagiaires" },
     { label: "Entreprises clientes", value: companies, href: "/entreprises" },
   ];
