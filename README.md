@@ -18,7 +18,7 @@ Stack : Next.js 15 (App Router, TypeScript), Tailwind CSS 4, Prisma 6, PostgreSQ
 - [x] Modèle de données complet (prisma/schema.prisma)
 - [x] Mise en page, tableau de bord
 - [x] Module Formations : liste, recherche, création, modification, suppression
-- [ ] Contacts : entreprises, stagiaires, formateurs, financeurs
+- [x] Contacts : entreprises, stagiaires, formateurs, financeurs
 - [ ] Sessions, créneaux, inscriptions
 - [ ] Documents PDF
 - [ ] Devis et factures
