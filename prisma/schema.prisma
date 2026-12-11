@@ -293,6 +293,7 @@ model Trainer {
   createdAt       DateTime         @default(now())
   sessions        SessionTrainer[]
   attendances     Attendance[]
+  surveyResponses SurveyResponse[]
 }
 
 model SessionTrainer {
@@ -463,6 +464,8 @@ model Survey {
   type      SurveyType
   title     String
   questions Json
+  isOpen    Boolean          @default(true)
+  createdAt DateTime         @default(now())
   responses SurveyResponse[]
 }
 
@@ -472,8 +475,13 @@ model SurveyResponse {
   survey      Survey   @relation(fields: [surveyId], references: [id], onDelete: Cascade)
   learnerId   String?
   learner     Learner? @relation(fields: [learnerId], references: [id])
+  trainerId   String?
+  trainer     Trainer? @relation(fields: [trainerId], references: [id])
   answers     Json
   submittedAt DateTime @default(now())
+
+  @@unique([surveyId, learnerId])
+  @@unique([surveyId, trainerId])
 }
 
 model QualityEvidence {

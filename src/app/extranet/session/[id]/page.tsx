@@ -16,6 +16,7 @@ export default async function TrainerSessionPage({ params, searchParams }: { par
     where: { id, organizationId: user.organizationId, trainers: { some: { trainerId: user.trainerId } } },
     include: {
       program: true,
+      surveys: { where: { isOpen: true, type: "TRAINER" }, include: { responses: { where: { trainerId: user.trainerId } } } },
       slots: { orderBy: { startsAt: "asc" }, include: { attendances: true } },
       enrollments: { where: { status: { in: ["PRE_REGISTERED", "CONFIRMED"] } }, include: { learner: true }, orderBy: { learner: { lastName: "asc" } } },
     },
@@ -32,6 +33,11 @@ export default async function TrainerSessionPage({ params, searchParams }: { par
         <p className="text-sm text-slate-500">Du {date(session.startDate)} au {date(session.endDate)} · {session.isRemote ? "À distance" : session.location ?? ""}</p>
       </div>
 
+      {session.surveys.map((sv) => (
+        <Link key={sv.id} href={`/extranet/evaluation/${sv.id}`} className="block rounded-lg border-2 border-amber-400 bg-white p-4 hover:bg-amber-50">
+          <span className="font-semibold">{sv.title}</span> {sv.responses.length ? "(complété)" : "à compléter"}
+        </Link>
+      ))}
       {open.map((slot) => {
         const mine = slot.attendances.find((a) => a.trainerId === user.trainerId);
         return (

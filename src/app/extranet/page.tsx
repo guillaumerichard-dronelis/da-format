@@ -21,6 +21,7 @@ async function LearnerHome({ learnerId }: { learnerId: string | null }) {
           program: true,
           slots: { orderBy: { startsAt: "asc" }, include: { attendances: { where: { learnerId } } } },
           trainers: { include: { trainer: true } },
+          surveys: { where: { isOpen: true, type: { not: "TRAINER" }, responses: { none: { learnerId } } } },
         },
       },
     },
@@ -32,6 +33,11 @@ async function LearnerHome({ learnerId }: { learnerId: string | null }) {
   return (
     <>
       <h1 className="text-2xl font-semibold">Mes formations</h1>
+      {enrollments.flatMap((e) => e.session.surveys.map((sv) => (
+        <Link key={sv.id} href={`/extranet/evaluation/${sv.id}`} className="block rounded-lg border-2 border-amber-400 bg-white p-4 hover:bg-amber-50">
+          <span className="font-semibold">{sv.title}</span> à compléter · {e.session.program.title}
+        </Link>
+      )))}
       {toSign.map(({ s, e }) => (
         <section key={s.id} className="space-y-3 rounded-lg border-2 border-brand-500 bg-white p-5">
           <h2 className="font-semibold">Émargement : {e.session.program.title}</h2>
@@ -84,7 +90,7 @@ async function TrainerHome({ trainerId }: { trainerId: string | null }) {
   if (!trainerId) return <p>Votre compte n&apos;est rattaché à aucune fiche formateur.</p>;
   const sessions = await db.session.findMany({
     where: { trainers: { some: { trainerId } }, status: { not: "CANCELLED" } },
-    include: { program: true, slots: { orderBy: { startsAt: "asc" } }, _count: { select: { enrollments: { where: { status: { in: ["PRE_REGISTERED", "CONFIRMED"] } } } } } },
+    include: { program: true, slots: { orderBy: { startsAt: "asc" } }, surveys: { where: { isOpen: true, type: "TRAINER", responses: { none: { trainerId } } } }, _count: { select: { enrollments: { where: { status: { in: ["PRE_REGISTERED", "CONFIRMED"] } } } } } },
     orderBy: { startDate: { sort: "desc", nulls: "last" } },
   });
   const now = new Date();
@@ -97,7 +103,10 @@ async function TrainerHome({ trainerId }: { trainerId: string | null }) {
           <Link key={s.id} href={`/extranet/session/${s.id}`} className={`block rounded-lg border bg-white p-5 hover:bg-slate-50 ${today ? "border-2 border-brand-500" : "border-slate-200"}`}>
             <div className="flex justify-between">
               <h2 className="font-semibold">{s.program.title}</h2>
-              {today && <span className="rounded-full bg-brand-100 px-2 py-0.5 text-xs text-brand-700">Émargement ouvert</span>}
+              <span className="flex gap-2">
+                {s.surveys.length > 0 && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-700">Bilan à compléter</span>}
+                {today && <span className="rounded-full bg-brand-100 px-2 py-0.5 text-xs text-brand-700">Émargement ouvert</span>}
+              </span>
             </div>
             <p className="text-sm text-slate-500">
               Du {date(s.startDate)} au {date(s.endDate)} · {s.isRemote ? "À distance" : s.location ?? "Lieu à préciser"} · {s._count.enrollments} stagiaire{s._count.enrollments > 1 ? "s" : ""}
