@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logout } from "@/app/auth/actions";
 
-const sections = [
+const sections: { href: string; label: string; soon?: boolean }[] = [
   { href: "/", label: "Tableau de bord" },
   { href: "/formations", label: "Formations" },
   { href: "/sessions", label: "Sessions" },
@@ -13,7 +13,8 @@ const sections = [
   { href: "/formateurs", label: "Formateurs" },
   { href: "/financeurs", label: "Financeurs" },
   { href: "/facturation", label: "Facturation" },
-  { href: "/qualite", label: "Qualité", soon: true },
+  { href: "/qualite", label: "Qualité" },
+  { href: "/bpf", label: "BPF" },
   { href: "/parametres", label: "Paramètres" },
 ];
 

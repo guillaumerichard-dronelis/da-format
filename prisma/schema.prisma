@@ -183,6 +183,8 @@ model Program {
   priceExclTax      Decimal?     @db.Decimal(10, 2)
   vatRate           Decimal      @default(20) @db.Decimal(4, 2)
   isPublished       Boolean      @default(false)
+  nsfCode           String? // spécialité de formation (nomenclature NSF), pour le BPF
+  certifying        Boolean      @default(false) // vise une certification RNCP / RS
   createdAt         DateTime     @default(now())
   updatedAt         DateTime     @updatedAt
   sessions          Session[]
