@@ -26,3 +26,20 @@ export async function saveOrganization(_: OrgState, formData: FormData): Promise
   revalidatePath("/", "layout");
   return { ok: true };
 }
+
+const RESERVED_SLUGS = new Set(["admin", "api", "connexion", "extranet"]);
+
+export async function saveCatalog(_: OrgState, formData: FormData): Promise<OrgState> {
+  const org = await getCurrentOrganization();
+  const slug = String(formData.get("catalogSlug") ?? "").trim().toLowerCase() || null;
+  const enabled = formData.get("catalogEnabled") === "on";
+  const intro = String(formData.get("catalogIntro") ?? "").trim().slice(0, 2000) || null;
+  if (slug && (!/^[a-z0-9](?:[a-z0-9-]{1,48}[a-z0-9])$/.test(slug) || RESERVED_SLUGS.has(slug)))
+    return { error: "Adresse invalide : 3 à 50 caractères, lettres minuscules, chiffres et tirets" };
+  if (enabled && !slug) return { error: "Choisissez une adresse pour publier le catalogue" };
+  if (slug && (await db.organization.findFirst({ where: { catalogSlug: slug, NOT: { id: org.id } } }))) return { error: "Cette adresse est déjà prise" };
+  await db.organization.update({ where: { id: org.id }, data: { catalogSlug: slug, catalogEnabled: enabled, catalogIntro: intro } });
+  revalidatePath("/parametres");
+  if (slug) revalidatePath(`/catalogue/${slug}`);
+  return { ok: true };
+}

@@ -17,6 +17,7 @@ export default async function OpportunityPage({ params }: { params: Promise<{ id
     include: {
       company: true,
       program: true,
+      session: { select: { id: true, startDate: true, location: true } },
       quote: { select: { id: true, number: true, status: true } },
       tasks: { orderBy: [{ doneAt: { sort: "asc", nulls: "first" } }, { dueAt: { sort: "asc", nulls: "last" } }] },
       notes: { orderBy: { createdAt: "desc" } },
@@ -42,6 +43,7 @@ export default async function OpportunityPage({ params }: { params: Promise<{ id
             {opp.amount !== null && <span>· {formatEuros(opp.amount)}</span>}
             <span>· créée le {formatDate(opp.createdAt)}</span>
             {opp.source && <span>· {opp.source}</span>}
+            {opp.session && <Link href={`/sessions/${opp.session.id}`} className="hover:underline">· session du {formatDate(opp.session.startDate)}{opp.session.location ? ` (${opp.session.location})` : ""}</Link>}
           </div>
           {opp.stage === "LOST" && opp.lostReason && <p className="mt-1 text-sm text-red-700">Perdue : {opp.lostReason}</p>}
         </div>
