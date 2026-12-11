@@ -111,19 +111,20 @@ model Organization {
   paymentTermDays Int      @default(30)
   createdAt       DateTime @default(now())
 
-  users      User[]
-  categories Category[]
-  programs   Program[]
-  sessions   Session[]
-  companies  Company[]
-  learners   Learner[]
-  trainers   Trainer[]
-  funders    Funder[]
-  rooms      Room[]
-  templates  DocumentTemplate[]
-  invoices   Invoice[]
-  quotes     Quote[]
-  evidences  QualityEvidence[]
+  users         User[]
+  categories    Category[]
+  programs      Program[]
+  sessions      Session[]
+  companies     Company[]
+  learners      Learner[]
+  trainers      Trainer[]
+  funders       Funder[]
+  rooms         Room[]
+  templates     DocumentTemplate[]
+  invoices      Invoice[]
+  quotes        Quote[]
+  evidences     QualityEvidence[]
+  opportunities Opportunity[]
 }
 
 model User {
@@ -162,32 +163,33 @@ model Category {
 }
 
 model Program {
-  id                String       @id @default(cuid())
+  id                String        @id @default(cuid())
   organizationId    String
-  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization      Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   categoryId        String?
-  category          Category?    @relation(fields: [categoryId], references: [id])
+  category          Category?     @relation(fields: [categoryId], references: [id])
   reference         String?
   title             String
   subtitle          String?
   objectives        String?
   prerequisites     String?
   targetAudience    String?
-  durationHours     Decimal      @db.Decimal(6, 2)
-  durationDays      Decimal?     @db.Decimal(5, 2)
+  durationHours     Decimal       @db.Decimal(6, 2)
+  durationDays      Decimal?      @db.Decimal(5, 2)
   content           String?
   teachingMethods   String?
   evaluationMethods String?
   accessibility     String?
   accessDelay       String?
-  priceExclTax      Decimal?     @db.Decimal(10, 2)
-  vatRate           Decimal      @default(20) @db.Decimal(4, 2)
-  isPublished       Boolean      @default(false)
+  priceExclTax      Decimal?      @db.Decimal(10, 2)
+  vatRate           Decimal       @default(20) @db.Decimal(4, 2)
+  isPublished       Boolean       @default(false)
   nsfCode           String? // spécialité de formation (nomenclature NSF), pour le BPF
-  certifying        Boolean      @default(false) // vise une certification RNCP / RS
-  createdAt         DateTime     @default(now())
-  updatedAt         DateTime     @updatedAt
+  certifying        Boolean       @default(false) // vise une certification RNCP / RS
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
   sessions          Session[]
+  opportunities     Opportunity[]
 }
 
 model Room {
@@ -241,9 +243,9 @@ model SessionSlot {
 }
 
 model Company {
-  id             String       @id @default(cuid())
+  id             String        @id @default(cuid())
   organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   name           String
   siret          String?
   address        String?
@@ -252,12 +254,13 @@ model Company {
   email          String?
   phone          String?
   contactName    String?
-  createdAt      DateTime     @default(now())
+  createdAt      DateTime      @default(now())
   learners       Learner[]
   sessions       Session[]
   enrollments    Enrollment[]
   invoices       Invoice[]
   quotes         Quote[]
+  opportunities  Opportunity[]
 }
 
 model Learner {
@@ -401,6 +404,7 @@ model Quote {
   invoiceId      String?       @unique
   invoice        Invoice?      @relation("QuoteInvoice", fields: [invoiceId], references: [id])
   lines          InvoiceLine[]
+  opportunity    Opportunity?
 
   @@unique([organizationId, number])
 }
@@ -497,4 +501,61 @@ model QualityEvidence {
   fileUrl        String?
   note           String?
   createdAt      DateTime     @default(now())
+}
+
+enum OpportunityStage {
+  LEAD
+  QUALIFIED
+  PROPOSAL
+  NEGOTIATION
+  WON
+  LOST
+}
+
+model Opportunity {
+  id             String           @id @default(cuid())
+  organizationId String
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  title          String
+  stage          OpportunityStage @default(LEAD)
+  source         String? // site web, recommandation, salon…
+  companyId      String?
+  company        Company?         @relation(fields: [companyId], references: [id])
+  programId      String?
+  program        Program?         @relation(fields: [programId], references: [id])
+  contactName    String?
+  email          String?
+  phone          String?
+  learnersCount  Int?
+  amount         Decimal?         @db.Decimal(10, 2)
+  expectedAt     DateTime?
+  message        String? // demande initiale (catalogue en ligne)
+  lostReason     String?
+  quoteId        String?          @unique
+  quote          Quote?           @relation(fields: [quoteId], references: [id])
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  tasks          CrmTask[]
+  notes          CrmNote[]
+
+  @@index([organizationId, stage])
+}
+
+model CrmTask {
+  id            String      @id @default(cuid())
+  opportunityId String
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  title         String
+  dueAt         DateTime?
+  doneAt        DateTime?
+  createdAt     DateTime    @default(now())
+}
+
+model CrmNote {
+  id            String      @id @default(cuid())
+  opportunityId String
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  body          String
+  authorName    String?
+  createdAt     DateTime    @default(now())
 }

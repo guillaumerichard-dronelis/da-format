@@ -12,6 +12,7 @@ const sections: { href: string; label: string; soon?: boolean }[] = [
   { href: "/entreprises", label: "Entreprises" },
   { href: "/formateurs", label: "Formateurs" },
   { href: "/financeurs", label: "Financeurs" },
+  { href: "/crm", label: "CRM" },
   { href: "/facturation", label: "Facturation" },
   { href: "/qualite", label: "Qualité" },
   { href: "/bpf", label: "BPF" },
