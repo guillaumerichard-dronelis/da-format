@@ -130,6 +130,8 @@ model Organization {
   evidences     QualityEvidence[]
   opportunities Opportunity[]
   courses       Course[]
+  apiKeys       ApiKey[]
+  webhooks      Webhook[]
 }
 
 model User {
@@ -636,4 +638,43 @@ model ModuleProgress {
   answers     Json? // quiz : dernière tentative
 
   @@unique([moduleId, learnerId])
+}
+
+/// Clé d'API (seule l'empreinte SHA-256 est stockée).
+model ApiKey {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  prefix         String // début de la clé, pour l'identifier dans la liste
+  keyHash        String       @unique
+  lastUsedAt     DateTime?
+  revokedAt      DateTime?
+  createdAt      DateTime     @default(now())
+}
+
+model Webhook {
+  id             String            @id @default(cuid())
+  organizationId String
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  url            String
+  secret         String
+  events         String[]
+  isActive       Boolean           @default(true)
+  createdAt      DateTime          @default(now())
+  deliveries     WebhookDelivery[]
+}
+
+model WebhookDelivery {
+  id         String   @id @default(cuid())
+  webhookId  String
+  webhook    Webhook  @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+  event      String
+  payload    Json
+  statusCode Int?
+  error      String?
+  durationMs Int?
+  createdAt  DateTime @default(now())
+
+  @@index([webhookId, createdAt])
 }

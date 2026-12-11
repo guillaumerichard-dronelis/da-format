@@ -9,6 +9,7 @@ import { getCurrentOrganization } from "@/lib/org";
 import { getCurrentUser } from "@/lib/auth";
 import { nextNumber } from "@/lib/billing";
 import { stages } from "@/lib/crm";
+import { emit } from "@/lib/webhooks";
 
 export type CrmState = { error?: string; ok?: boolean };
 
@@ -78,6 +79,7 @@ export async function createOpportunity(_: CrmState, formData: FormData): Promis
   const r = await parse(formData, org.id);
   if ("error" in r) return { error: r.error };
   const opp = await db.opportunity.create({ data: { ...r.data, organizationId: org.id } });
+  emit(org.id, "opportunity.created", { id: opp.id, source: opp.source, title: opp.title, companyId: opp.companyId, programId: opp.programId, amount: opp.amount });
   refresh();
   redirect(`/crm/${opp.id}`);
 }

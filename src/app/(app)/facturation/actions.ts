@@ -6,6 +6,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCurrentOrganization } from "@/lib/org";
 import { nextNumber, paidAmount, totals } from "@/lib/billing";
+import { emit } from "@/lib/webhooks";
 
 export type BillingState = { error?: string };
 
@@ -228,9 +229,9 @@ export async function issueInvoice(id: string): Promise<BillingState> {
   if (invoice.status !== "DRAFT") return { error: "Facture déjà émise" };
   if (!invoice.lines.length) return { error: "Ajoutez au moins une ligne avant d'émettre la facture" };
   const now = new Date();
-  await db.$transaction(async (tx) => {
+  const issued = await db.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${org.id}))`;
-    await tx.invoice.update({
+    return tx.invoice.update({
       where: { id },
       data: {
         number: await nextNumber(tx, org.id, invoice.isCreditNote ? "AV" : "F"),
@@ -239,6 +240,11 @@ export async function issueInvoice(id: string): Promise<BillingState> {
         dueAt: invoice.isCreditNote ? null : new Date(now.getTime() + org.paymentTermDays * 864e5),
       },
     });
+  });
+  const t = totals(invoice.lines, org.vatExempt);
+  emit(org.id, "invoice.issued", {
+    id, number: issued.number, isCreditNote: invoice.isCreditNote, companyId: invoice.companyId, funderId: invoice.funderId, learnerId: invoice.learnerId,
+    totalExclTax: t.ht, totalInclTax: t.ttc, issuedAt: issued.issuedAt, dueAt: issued.dueAt,
   });
   refresh(`/facturation/factures/${id}`);
   return {};
@@ -265,17 +271,18 @@ async function syncPaymentStatus(id: string) {
 }
 
 export async function addPayment(id: string, _: BillingState, formData: FormData): Promise<BillingState> {
-  const { invoice } = await ownedInvoice(id);
+  const { org, invoice } = await ownedInvoice(id);
   if (invoice.status === "DRAFT" || invoice.status === "CANCELLED" || invoice.isCreditNote) return { error: "Émettez la facture avant d'enregistrer un paiement" };
   const amount = num(formData.get("amount"));
   const date = String(formData.get("paidAt") ?? "");
   const method = z.enum(["TRANSFER", "CHECK", "CARD", "CASH", "OTHER"]).safeParse(formData.get("method"));
   if (!(amount > 0)) return { error: "Montant invalide" };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: "Date invalide" };
-  await db.payment.create({
+  const payment = await db.payment.create({
     data: { invoiceId: id, amount, paidAt: new Date(`${date}T12:00:00Z`), method: method.success ? method.data : "OTHER", reference: String(formData.get("reference") ?? "").trim() || null },
   });
   await syncPaymentStatus(id);
+  emit(org.id, "payment.received", { id: payment.id, invoiceId: id, invoiceNumber: invoice.number, amount, paidAt: payment.paidAt, method: payment.method });
   refresh(`/facturation/factures/${id}`);
   return {};
 }
@@ -325,6 +332,7 @@ export async function setQuoteStatus(id: string, status: "SENT" | "ACCEPTED" | "
   const { quote } = await ownedQuote(id);
   if (quote.invoiceId) return;
   await db.quote.update({ where: { id }, data: { status, acceptedAt: status === "ACCEPTED" ? new Date() : null } });
+  if (status === "ACCEPTED" && quote.status !== "ACCEPTED") emit(quote.organizationId, "quote.accepted", { id, number: quote.number, companyId: quote.companyId, learnerId: quote.learnerId, via: "back-office" });
   refresh(`/facturation/devis/${id}`);
 }
 

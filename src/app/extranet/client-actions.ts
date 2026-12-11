@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { currentClient } from "@/lib/client-scope";
+import { emit } from "@/lib/webhooks";
 
 /** Le client accepte ou refuse un devis qui lui a été envoyé. */
 export async function answerQuote(quoteId: string, accept: boolean): Promise<void> {
@@ -18,5 +19,6 @@ export async function answerQuote(quoteId: string, accept: boolean): Promise<voi
       if (accept) await tx.opportunity.update({ where: { id: opp.id }, data: { stage: "WON" } });
     }
   });
+  if (accept) emit(c.organizationId, "quote.accepted", { id: quoteId, number: quote.number, companyId: c.companyId, via: "extranet" });
   revalidatePath("/extranet");
 }

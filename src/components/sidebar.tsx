@@ -53,6 +53,11 @@ export function Sidebar({ orgName, userName, isAdmin }: { orgName: string; userN
             Utilisateurs
           </Link>
         )}
+        {isAdmin && (
+          <Link href="/parametres/api" className={`rounded-md px-3 py-2 text-sm ${pathname.startsWith("/parametres/api") ? "bg-brand-50 font-semibold text-brand-700" : "text-slate-700 hover:bg-slate-100"}`}>
+            API et webhooks
+          </Link>
+        )}
       </nav>
       <div className="mt-auto border-t border-slate-200 px-5 py-4 text-sm">
         <Link href="/compte" className="block truncate font-medium text-slate-700 hover:underline">{userName}</Link>
