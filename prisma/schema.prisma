@@ -109,6 +109,10 @@ model Organization {
   iban            String?
   bic             String?
   paymentTermDays Int      @default(30)
+  // Catalogue public
+  catalogSlug     String?  @unique
+  catalogEnabled  Boolean  @default(false)
+  catalogIntro    String?
   createdAt       DateTime @default(now())
 
   users         User[]
@@ -228,6 +232,7 @@ model Session {
   invoices       Invoice[]
   quotes         Quote[]
   evidences      QualityEvidence[]
+  opportunities  Opportunity[]
 }
 
 model SessionSlot {
@@ -530,6 +535,8 @@ model Opportunity {
   amount         Decimal?         @db.Decimal(10, 2)
   expectedAt     DateTime?
   message        String? // demande initiale (catalogue en ligne)
+  sessionId      String?
+  session        Session?         @relation(fields: [sessionId], references: [id], onDelete: SetNull)
   lostReason     String?
   quoteId        String?          @unique
   quote          Quote?           @relation(fields: [quoteId], references: [id])
