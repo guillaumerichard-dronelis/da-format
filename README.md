@@ -31,3 +31,15 @@ Stack : Next.js 15 (App Router, TypeScript), Tailwind CSS 4, Prisma 6, PostgreSQ
 - [x] Catalogue public en ligne (`/catalogue/<adresse>`) : recherche, fiches formation, sessions à venir et places restantes, demande d'inscription qui crée une opportunité dans le CRM
 - [x] Extranet entreprise : suivi des inscriptions et de la présence des salariés, conventions, émargements, attestations, factures, acceptation des devis en ligne
 - [x] E-learning : parcours (chapitres, vidéos, ressources, quiz notés avec seuil), rattachés aux sessions, suivi de progression des stagiaires
+- [x] API REST `/api/v1` (clés d'API, pagination) et webhooks signés (HMAC-SHA256) : voir Paramètres > API et webhooks
+
+## API et webhooks
+
+- Créez une clé dans **Paramètres > API et webhooks** (administrateurs), puis appelez l'API avec `Authorization: Bearer <clé>`.
+- Ressources : `programs`, `sessions`, `learners`, `companies`, `enrollments`, `invoices`, `opportunities` (détail sur la page Paramètres). Les informations de handicap des stagiaires ne sont jamais exposées.
+- Webhooks : `session.created`, `enrollment.created`, `opportunity.created`, `quote.accepted`, `invoice.issued`, `payment.received`. Vérification : `X-DAF-Signature = "sha256=" + HMAC_SHA256(secret, X-DAF-Timestamp + "." + corps brut)`.
+- Les adresses de webhook doivent être en HTTPS et publiques (protection SSRF). En développement local, `WEBHOOK_ALLOW_PRIVATE=1` autorise `http://localhost`.
+
+### EDOF (Mon Compte Formation)
+
+La synchronisation avec EDOF (catalogue CPF, dossiers, attestations de service fait) passe par l'API de la Caisse des Dépôts, réservée aux organismes habilités ou à leurs éditeurs référencés. Elle n'est pas intégrée : il faut d'abord obtenir les accès auprès de la Caisse des Dépôts. L'API et les webhooks ci-dessus servent de point d'appui pour la brancher ensuite.

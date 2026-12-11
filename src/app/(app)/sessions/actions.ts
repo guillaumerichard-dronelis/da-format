@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { enrollLearner } from "@/lib/enrollments";
+import { emit } from "@/lib/webhooks";
 import { getCurrentOrganization } from "@/lib/org";
 
 export type SessionFormState = { errors?: Record<string, string[] | undefined>; error?: string };
@@ -55,6 +57,7 @@ export async function createSession(_: SessionFormState, formData: FormData): Pr
       organizationId: org.id,
     },
   });
+  emit(org.id, "session.created", { id: session.id, programId: session.programId, type: session.type, status: session.status });
   revalidatePath("/sessions");
   redirect(`/sessions/${session.id}`);
 }
@@ -135,31 +138,13 @@ export async function removeTrainer(sessionId: string, trainerId: string) {
 }
 
 export async function addEnrollment(sessionId: string, _: SessionFormState, formData: FormData): Promise<SessionFormState> {
-  const { org, session } = await ownedSession(sessionId);
-  const learnerId = String(formData.get("learnerId") ?? "");
-  const funderId = String(formData.get("funderId") ?? "") || null;
+  const { org } = await ownedSession(sessionId);
   const fundedRaw = String(formData.get("fundedAmount") ?? "").trim().replace(",", ".");
-  const fundedAmount = fundedRaw === "" ? null : Number(fundedRaw);
-  if (fundedAmount !== null && (Number.isNaN(fundedAmount) || fundedAmount < 0)) return { error: "Montant pris en charge invalide" };
-  const learner = await db.learner.findFirst({ where: { id: learnerId, organizationId: org.id } });
-  if (!learner) return { error: "Choisissez un stagiaire" };
-  if (funderId && !(await db.funder.findFirst({ where: { id: funderId, organizationId: org.id } }))) return { error: "Financeur introuvable" };
-  if (await db.enrollment.findUnique({ where: { sessionId_learnerId: { sessionId, learnerId } } }))
-    return { error: "Ce stagiaire est déjà inscrit" };
-
-  const active = await db.enrollment.count({ where: { sessionId, status: { in: ["PRE_REGISTERED", "CONFIRMED"] } } });
-  const full = session.maxLearners !== null && active >= session.maxLearners;
-  await db.enrollment.create({
-    data: {
-      sessionId,
-      learnerId,
-      funderId,
-      fundedAmount: funderId ? fundedAmount : null,
-      companyId: learner.companyId ?? session.companyId,
-      priceExclTax: session.priceExclTax,
-      status: full ? "WAITING_LIST" : "PRE_REGISTERED",
-    },
+  const r = await enrollLearner(org.id, sessionId, String(formData.get("learnerId") ?? ""), {
+    funderId: String(formData.get("funderId") ?? "") || null,
+    fundedAmount: fundedRaw === "" ? null : Number(fundedRaw),
   });
+  if ("error" in r) return { error: r.error };
   revalidatePath(`/sessions/${sessionId}`);
   return {};
 }

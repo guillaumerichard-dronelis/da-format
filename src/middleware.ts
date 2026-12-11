@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC = ["/connexion", "/catalogue"];
+const PUBLIC = ["/connexion", "/catalogue", "/api/v1"];
 
 // Filtre rapide : sans cookie de session, on renvoie vers la connexion.
 // La vérification complète (session valide, rôle) est faite côté serveur.

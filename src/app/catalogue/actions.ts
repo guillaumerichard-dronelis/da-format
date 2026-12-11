@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCatalogOrg, upcomingSessions } from "@/lib/catalog";
+import { emit } from "@/lib/webhooks";
 
 export type RequestState = { error?: string; ok?: boolean };
 
@@ -60,7 +61,7 @@ export async function requestEnrollment(slug: string, programId: string, _: Requ
     d.message ?? null,
   ].filter(Boolean);
 
-  await db.opportunity.create({
+  const opp = await db.opportunity.create({
     data: {
       organizationId: org.id,
       title: `${program.title} – ${d.companyName ?? d.contactName}`.slice(0, 200),
@@ -78,5 +79,6 @@ export async function requestEnrollment(slug: string, programId: string, _: Requ
       tasks: { create: { title: "Traiter la demande reçue via le catalogue", dueAt: new Date(Date.now() + 864e5) } },
     },
   });
+  emit(org.id, "opportunity.created", { id: opp.id, source: opp.source, programId: opp.programId, sessionId: opp.sessionId, contactName: opp.contactName, email: opp.email, companyName: d.companyName ?? null, learnersCount: opp.learnersCount });
   return { ok: true };
 }
