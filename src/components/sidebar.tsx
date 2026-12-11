@@ -11,7 +11,7 @@ const sections = [
   { href: "/entreprises", label: "Entreprises" },
   { href: "/formateurs", label: "Formateurs" },
   { href: "/financeurs", label: "Financeurs" },
-  { href: "/facturation", label: "Facturation", soon: true },
+  { href: "/facturation", label: "Facturation" },
   { href: "/qualite", label: "Qualité", soon: true },
   { href: "/parametres", label: "Paramètres" },
 ];

@@ -138,6 +138,9 @@ export async function addEnrollment(sessionId: string, _: SessionFormState, form
   const { org, session } = await ownedSession(sessionId);
   const learnerId = String(formData.get("learnerId") ?? "");
   const funderId = String(formData.get("funderId") ?? "") || null;
+  const fundedRaw = String(formData.get("fundedAmount") ?? "").trim().replace(",", ".");
+  const fundedAmount = fundedRaw === "" ? null : Number(fundedRaw);
+  if (fundedAmount !== null && (Number.isNaN(fundedAmount) || fundedAmount < 0)) return { error: "Montant pris en charge invalide" };
   const learner = await db.learner.findFirst({ where: { id: learnerId, organizationId: org.id } });
   if (!learner) return { error: "Choisissez un stagiaire" };
   if (funderId && !(await db.funder.findFirst({ where: { id: funderId, organizationId: org.id } }))) return { error: "Financeur introuvable" };
@@ -151,6 +154,7 @@ export async function addEnrollment(sessionId: string, _: SessionFormState, form
       sessionId,
       learnerId,
       funderId,
+      fundedAmount: funderId ? fundedAmount : null,
       companyId: learner.companyId ?? session.companyId,
       priceExclTax: session.priceExclTax,
       status: full ? "WAITING_LIST" : "PRE_REGISTERED",

@@ -68,6 +68,21 @@ enum InvoiceStatus {
   CANCELLED
 }
 
+enum QuoteStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  REFUSED
+}
+
+enum PaymentMethod {
+  TRANSFER
+  CHECK
+  CARD
+  CASH
+  OTHER
+}
+
 enum SurveyType {
   POSITIONING
   KNOWLEDGE
@@ -78,18 +93,23 @@ enum SurveyType {
 }
 
 model Organization {
-  id          String   @id @default(cuid())
-  name        String
-  siret       String?
-  nda         String? // numéro de déclaration d'activité
-  address     String?
-  postalCode  String?
-  city        String?
-  email       String?
-  phone       String?
-  logoUrl     String?
-  legalNotice String?
-  createdAt   DateTime @default(now())
+  id              String   @id @default(cuid())
+  name            String
+  siret           String?
+  nda             String? // numéro de déclaration d'activité
+  address         String?
+  postalCode      String?
+  city            String?
+  email           String?
+  phone           String?
+  logoUrl         String?
+  legalNotice     String?
+  // Facturation
+  vatExempt       Boolean  @default(false) // exonération art. 261-4-4° a du CGI
+  iban            String?
+  bic             String?
+  paymentTermDays Int      @default(30)
+  createdAt       DateTime @default(now())
 
   users      User[]
   categories Category[]
@@ -239,6 +259,8 @@ model Learner {
   enrollments    Enrollment[]
   attendances    Attendance[]
   responses      SurveyResponse[]
+  invoices       Invoice[]
+  quotes         Quote[]
 }
 
 model Trainer {
@@ -284,6 +306,7 @@ model Enrollment {
   session      Session          @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   learnerId    String
   learner      Learner          @relation(fields: [learnerId], references: [id])
+  invoiced     Boolean          @default(false)
   companyId    String?
   company      Company?         @relation(fields: [companyId], references: [id])
   funderId     String?
@@ -342,49 +365,76 @@ model Quote {
   organizationId String
   organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   number         String
+  status         QuoteStatus   @default(DRAFT)
   companyId      String?
   company        Company?      @relation(fields: [companyId], references: [id])
+  learnerId      String?
+  learner        Learner?      @relation(fields: [learnerId], references: [id])
   sessionId      String?
   session        Session?      @relation(fields: [sessionId], references: [id])
   issuedAt       DateTime      @default(now())
   validUntil     DateTime?
   acceptedAt     DateTime?
+  notes          String?
+  invoiceId      String?       @unique
+  invoice        Invoice?      @relation("QuoteInvoice", fields: [invoiceId], references: [id])
   lines          InvoiceLine[]
 
   @@unique([organizationId, number])
 }
 
 model Invoice {
-  id             String        @id @default(cuid())
-  organizationId String
-  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  number         String
-  companyId      String?
-  company        Company?      @relation(fields: [companyId], references: [id])
-  funderId       String? // facture adressée au financeur (subrogation)
-  funder         Funder?       @relation(fields: [funderId], references: [id])
-  sessionId      String?
-  session        Session?      @relation(fields: [sessionId], references: [id])
-  isCreditNote   Boolean       @default(false)
-  status         InvoiceStatus @default(DRAFT)
-  issuedAt       DateTime      @default(now())
-  dueAt          DateTime?
-  paidAmount     Decimal       @default(0) @db.Decimal(10, 2)
-  lines          InvoiceLine[]
+  id                String        @id @default(cuid())
+  organizationId    String
+  organization      Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  number            String? // attribué à l'émission, séquence continue sans trou
+  companyId         String?
+  company           Company?      @relation(fields: [companyId], references: [id])
+  learnerId         String? // particulier qui paie lui-même
+  learner           Learner?      @relation(fields: [learnerId], references: [id])
+  funderId          String? // facture adressée au financeur (subrogation)
+  funder            Funder?       @relation(fields: [funderId], references: [id])
+  sessionId         String?
+  session           Session?      @relation(fields: [sessionId], references: [id])
+  isCreditNote      Boolean       @default(false)
+  creditedInvoiceId String?
+  creditedInvoice   Invoice?      @relation("CreditNotes", fields: [creditedInvoiceId], references: [id])
+  creditNotes       Invoice[]     @relation("CreditNotes")
+  status            InvoiceStatus @default(DRAFT)
+  issuedAt          DateTime?
+  dueAt             DateTime?
+  notes             String?
+  createdAt         DateTime      @default(now())
+  lines             InvoiceLine[]
+  payments          Payment[]
+  quote             Quote?        @relation("QuoteInvoice")
 
   @@unique([organizationId, number])
 }
 
+model Payment {
+  id        String        @id @default(cuid())
+  invoiceId String
+  invoice   Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  paidAt    DateTime
+  amount    Decimal       @db.Decimal(10, 2)
+  method    PaymentMethod @default(TRANSFER)
+  reference String?
+  createdAt DateTime      @default(now())
+}
+
 model InvoiceLine {
-  id        String   @id @default(cuid())
-  invoiceId String?
-  invoice   Invoice? @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-  quoteId   String?
-  quote     Quote?   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
-  label     String
-  quantity  Decimal  @db.Decimal(10, 2)
-  unitPrice Decimal  @db.Decimal(10, 2)
-  vatRate   Decimal  @default(20) @db.Decimal(4, 2)
+  id           String   @id @default(cuid())
+  invoiceId    String?
+  invoice      Invoice? @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  quoteId      String?
+  quote        Quote?   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  label        String
+  quantity     Decimal  @db.Decimal(10, 2)
+  unitPrice    Decimal  @db.Decimal(10, 2)
+  vatRate      Decimal  @default(20) @db.Decimal(4, 2)
+  position     Int      @default(0)
+  enrollmentId String? // inscription facturée par cette ligne
 }
 
 model Survey {

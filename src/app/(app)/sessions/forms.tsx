@@ -116,6 +116,10 @@ export function EnrollmentForm({ action, learners, funders }: { action: Action; 
           {funders.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
         </select>
       </label>
+      <label className="flex flex-col gap-1 text-sm">
+        Montant pris en charge HT
+        <input name="fundedAmount" inputMode="decimal" placeholder="Tout le prix" className={`${input} w-36`} />
+      </label>
       <button disabled={pending} className={button}>Inscrire</button>
       {state.error && <p className="w-full text-sm text-red-600">{state.error}</p>}
     </form>
