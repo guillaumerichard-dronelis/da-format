@@ -2,6 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { EXTRANET_ROLES, requireUser } from "@/lib/auth";
 import { ClientHome } from "./client-home";
+import { learnerCourses } from "@/lib/learner-courses";
 import { canSign } from "@/lib/attendance";
 import { SignaturePad } from "@/components/signature-pad";
 import { learnerSign } from "./actions";
@@ -29,6 +30,7 @@ async function LearnerHome({ learnerId }: { learnerId: string | null }) {
     },
     orderBy: { session: { startDate: "desc" } },
   });
+  const courses = await learnerCourses(learnerId, enrollments[0]?.session.organizationId ?? "");
   const now = new Date();
   const toSign = enrollments.flatMap((e) => e.session.slots.filter((s) => canSign(s, now) && !s.attendances.some((a) => a.signature)).map((s) => ({ s, e })));
 
@@ -47,6 +49,25 @@ async function LearnerHome({ learnerId }: { learnerId: string | null }) {
           <SignaturePad action={learnerSign.bind(null, s.id)} />
         </section>
       ))}
+      {courses.length > 0 && (
+        <section className="space-y-2 rounded-lg border border-slate-200 bg-white p-5">
+          <h2 className="text-lg font-semibold">E-learning</h2>
+          {courses.map((c) => {
+            const done = c.modules.filter((m) => m.progress[0]?.completedAt).length;
+            return (
+              <Link key={c.id} href={`/extranet/elearning/${c.id}`} className="flex items-center justify-between gap-3 rounded-md p-2 text-sm hover:bg-slate-50">
+                <span className="font-medium">{c.title}</span>
+                <span className="flex items-center gap-2 text-slate-500">
+                  <span className="inline-block h-2 w-24 overflow-hidden rounded bg-slate-100">
+                    <span className="block h-full bg-brand-500" style={{ width: `${c.modules.length ? (done / c.modules.length) * 100 : 0}%` }} />
+                  </span>
+                  {done}/{c.modules.length}
+                </span>
+              </Link>
+            );
+          })}
+        </section>
+      )}
       {enrollments.map((e) => {
         const ended = e.session.endDate && e.session.endDate < now;
         const doc = (d: string, label: string) => (

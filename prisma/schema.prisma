@@ -129,6 +129,7 @@ model Organization {
   quotes        Quote[]
   evidences     QualityEvidence[]
   opportunities Opportunity[]
+  courses       Course[]
 }
 
 model User {
@@ -196,6 +197,7 @@ model Program {
   updatedAt         DateTime      @updatedAt
   sessions          Session[]
   opportunities     Opportunity[]
+  courses           Course[]
 }
 
 model Room {
@@ -235,6 +237,7 @@ model Session {
   quotes         Quote[]
   evidences      QualityEvidence[]
   opportunities  Opportunity[]
+  sessionCourses SessionCourse[]
 }
 
 model SessionSlot {
@@ -272,24 +275,25 @@ model Company {
 }
 
 model Learner {
-  id             String           @id @default(cuid())
-  organizationId String
-  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  companyId      String?
-  company        Company?         @relation(fields: [companyId], references: [id])
-  firstName      String
-  lastName       String
-  email          String?
-  phone          String?
-  jobTitle       String?
-  disability     Boolean          @default(false)
-  disabilityNote String?
-  createdAt      DateTime         @default(now())
-  enrollments    Enrollment[]
-  attendances    Attendance[]
-  responses      SurveyResponse[]
-  invoices       Invoice[]
-  quotes         Quote[]
+  id               String           @id @default(cuid())
+  organizationId   String
+  organization     Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  companyId        String?
+  company          Company?         @relation(fields: [companyId], references: [id])
+  firstName        String
+  lastName         String
+  email            String?
+  phone            String?
+  jobTitle         String?
+  disability       Boolean          @default(false)
+  disabilityNote   String?
+  createdAt        DateTime         @default(now())
+  enrollments      Enrollment[]
+  attendances      Attendance[]
+  responses        SurveyResponse[]
+  invoices         Invoice[]
+  quotes           Quote[]
+  moduleProgresses ModuleProgress[]
 }
 
 model Trainer {
@@ -568,4 +572,68 @@ model CrmNote {
   body          String
   authorName    String?
   createdAt     DateTime    @default(now())
+}
+
+enum CourseModuleKind {
+  TEXT
+  VIDEO
+  LINK
+  QUIZ
+}
+
+/// Parcours e-learning, rattaché à des sessions (les inscrits y ont accès).
+model Course {
+  id             String          @id @default(cuid())
+  organizationId String
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  programId      String?
+  program        Program?        @relation(fields: [programId], references: [id], onDelete: SetNull)
+  title          String
+  description    String?
+  estimatedHours Decimal?        @db.Decimal(6, 2)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  modules        CourseModule[]
+  sessions       SessionCourse[]
+}
+
+model CourseModule {
+  id        String           @id @default(cuid())
+  courseId  String
+  course    Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  position  Int              @default(0)
+  title     String
+  kind      CourseModuleKind @default(TEXT)
+  content   String? // texte du chapitre ou consigne
+  url       String? // vidéo (YouTube, Vimeo, fichier) ou ressource externe
+  passScore Int? // quiz : pourcentage minimal de réussite
+  questions Json? // quiz : [{ text, choices: string[], correct: number[] }]
+  progress  ModuleProgress[]
+
+  @@index([courseId, position])
+}
+
+model SessionCourse {
+  sessionId String
+  session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([sessionId, courseId])
+}
+
+model ModuleProgress {
+  id          String       @id @default(cuid())
+  moduleId    String
+  module      CourseModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  learnerId   String
+  learner     Learner      @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  openedAt    DateTime     @default(now())
+  completedAt DateTime?
+  score       Int? // quiz : meilleur score en %
+  attempts    Int          @default(0)
+  answers     Json? // quiz : dernière tentative
+
+  @@unique([moduleId, learnerId])
 }

@@ -30,3 +30,4 @@ Stack : Next.js 15 (App Router, TypeScript), Tailwind CSS 4, Prisma 6, PostgreSQ
 - [x] CRM : opportunités par étape (pipeline), tâches de relance, historique des échanges, conversion en devis
 - [x] Catalogue public en ligne (`/catalogue/<adresse>`) : recherche, fiches formation, sessions à venir et places restantes, demande d'inscription qui crée une opportunité dans le CRM
 - [x] Extranet entreprise : suivi des inscriptions et de la présence des salariés, conventions, émargements, attestations, factures, acceptation des devis en ligne
+- [x] E-learning : parcours (chapitres, vidéos, ressources, quiz notés avec seuil), rattachés aux sessions, suivi de progression des stagiaires
