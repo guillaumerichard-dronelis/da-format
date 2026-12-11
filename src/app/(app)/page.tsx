@@ -14,8 +14,8 @@ export default async function DashboardPage() {
   const tiles = [
     { label: "Formations au catalogue", value: programs, href: "/formations" },
     { label: "Sessions", value: sessions },
-    { label: "Stagiaires", value: learners },
-    { label: "Entreprises clientes", value: companies },
+    { label: "Stagiaires", value: learners, href: "/stagiaires" },
+    { label: "Entreprises clientes", value: companies, href: "/entreprises" },
   ];
   return (
     <div className="space-y-6">
