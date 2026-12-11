@@ -13,6 +13,7 @@ const sections = [
   { href: "/financeurs", label: "Financeurs" },
   { href: "/facturation", label: "Facturation", soon: true },
   { href: "/qualite", label: "Qualité", soon: true },
+  { href: "/parametres", label: "Paramètres" },
 ];
 
 export function Sidebar({ orgName }: { orgName: string }) {

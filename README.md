@@ -20,6 +20,7 @@ Stack : Next.js 15 (App Router, TypeScript), Tailwind CSS 4, Prisma 6, PostgreSQ
 - [x] Module Formations : liste, recherche, création, modification, suppression
 - [x] Contacts : entreprises, stagiaires, formateurs, financeurs
 - [x] Sessions, créneaux, formateurs, inscriptions (liste d'attente automatique)
-- [ ] Documents PDF
+- [x] Documents PDF : programme, convention ou contrat, convocation, émargement, certificat de réalisation, attestation de fin de formation
+- [x] Paramètres de l'organisme (SIRET, NDA, adresse)
 - [ ] Devis et factures
 - [ ] Authentification et rôles
