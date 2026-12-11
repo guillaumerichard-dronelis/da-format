@@ -1,0 +1,150 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { db } from "@/lib/db";
+import { getCurrentOrganization } from "@/lib/org";
+import { formatEuros } from "@/lib/format";
+import { enrollmentStatuses, label } from "@/lib/session-labels";
+import { EnrollmentForm, SessionForm, SlotForm } from "../forms";
+import { StatusBadge } from "../status-badge";
+import {
+  addEnrollment, addSlot, addTrainer, deleteSession, deleteSlot, removeEnrollment, removeTrainer, setEnrollmentStatus, updateSession,
+} from "../actions";
+
+const dayFmt = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const timeFmt = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
+
+export default async function SessionPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const org = await getCurrentOrganization();
+  const session = await db.session.findFirst({
+    where: { id, organizationId: org.id },
+    include: {
+      program: true,
+      slots: { orderBy: { startsAt: "asc" } },
+      trainers: { include: { trainer: true } },
+      enrollments: { include: { learner: true, company: true, funder: true }, orderBy: { createdAt: "asc" } },
+    },
+  });
+  if (!session) notFound();
+
+  const where = { organizationId: org.id };
+  const [programs, companies, trainers, learners, funders] = await Promise.all([
+    db.program.findMany({ where, orderBy: { title: "asc" }, select: { id: true, title: true } }),
+    db.company.findMany({ where, orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    db.trainer.findMany({ where, orderBy: { lastName: "asc" } }),
+    db.learner.findMany({ where, orderBy: { lastName: "asc" }, include: { company: { select: { name: true } } } }),
+    db.funder.findMany({ where, orderBy: { name: "asc" } }),
+  ]);
+
+  const plannedHours = session.slots.reduce((h, s) => h + (s.endsAt.getTime() - s.startsAt.getTime()) / 36e5, 0);
+  const programHours = Number(session.program.durationHours);
+  const active = session.enrollments.filter((e) => e.status === "PRE_REGISTERED" || e.status === "CONFIRMED").length;
+  const enrolledIds = new Set(session.enrollments.map((e) => e.learnerId));
+  const assignedIds = new Set(session.trainers.map((t) => t.trainerId));
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <Link href="/sessions" className="text-sm text-slate-500 hover:underline">← Sessions</Link>
+        <div className="mt-1 flex items-center gap-3">
+          <h1 className="text-2xl font-semibold">{session.program.title}</h1>
+          <StatusBadge status={session.status} />
+        </div>
+        <p className="mt-1 text-sm text-slate-500">
+          {active} inscrit{active > 1 ? "s" : ""}{session.maxLearners ? ` sur ${session.maxLearners} places` : ""} · {plannedHours.toLocaleString("fr-FR")} h planifiées sur {programHours.toLocaleString("fr-FR")} h prévues · {formatEuros(session.priceExclTax)} HT par stagiaire
+        </p>
+      </div>
+
+      <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-5">
+        <h2 className="text-lg font-semibold">Créneaux</h2>
+        {plannedHours !== programHours && session.slots.length > 0 && (
+          <p className="text-sm text-amber-700">Le planning ne correspond pas à la durée de la formation ({programHours.toLocaleString("fr-FR")} h).</p>
+        )}
+        <ul className="divide-y divide-slate-100 text-sm">
+          {session.slots.map((s) => (
+            <li key={s.id} className="flex items-center justify-between py-2">
+              <span>
+                <span className="capitalize">{dayFmt.format(s.startsAt)}</span>, {timeFmt.format(s.startsAt)} à {timeFmt.format(s.endsAt)}
+                {s.isRemote && <span className="ml-2 rounded bg-sky-50 px-1.5 text-xs text-sky-700">à distance</span>}
+              </span>
+              <form action={deleteSlot.bind(null, session.id, s.id)}><button className="text-xs text-red-600 hover:underline">Retirer</button></form>
+            </li>
+          ))}
+          {session.slots.length === 0 && <li className="py-2 text-slate-500">Aucun créneau planifié.</li>}
+        </ul>
+        <SlotForm action={addSlot.bind(null, session.id)} />
+      </section>
+
+      <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-5">
+        <h2 className="text-lg font-semibold">Formateurs</h2>
+        <ul className="divide-y divide-slate-100 text-sm">
+          {session.trainers.map(({ trainer }) => (
+            <li key={trainer.id} className="flex items-center justify-between py-2">
+              <span>{trainer.firstName} {trainer.lastName}{trainer.isSubcontractor && <span className="ml-2 text-xs text-slate-500">sous-traitant</span>}</span>
+              <form action={removeTrainer.bind(null, session.id, trainer.id)}><button className="text-xs text-red-600 hover:underline">Retirer</button></form>
+            </li>
+          ))}
+          {session.trainers.length === 0 && <li className="py-2 text-slate-500">Aucun formateur affecté.</li>}
+        </ul>
+        <form action={addTrainer.bind(null, session.id)} className="flex items-end gap-3">
+          <select name="trainerId" className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+            {trainers.filter((t) => !assignedIds.has(t.id)).map((t) => <option key={t.id} value={t.id}>{t.firstName} {t.lastName}</option>)}
+          </select>
+          <button className="rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">Affecter</button>
+        </form>
+      </section>
+
+      <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-5">
+        <h2 className="text-lg font-semibold">Inscriptions</h2>
+        <table className="w-full text-sm">
+          <thead className="text-left text-slate-500">
+            <tr><th className="py-2 font-medium">Stagiaire</th><th className="py-2 font-medium">Entreprise</th><th className="py-2 font-medium">Financeur</th><th className="py-2 font-medium">Statut</th><th /></tr>
+          </thead>
+          <tbody>
+            {session.enrollments.map((e) => (
+              <tr key={e.id} className="border-t border-slate-100">
+                <td className="py-2"><Link href={`/stagiaires/${e.learnerId}`} className="text-brand-700 hover:underline">{e.learner.firstName} {e.learner.lastName}</Link></td>
+                <td className="py-2">{e.company?.name ?? "—"}</td>
+                <td className="py-2">{e.funder?.name ?? "—"}</td>
+                <td className="py-2">
+                  <form action={setEnrollmentStatus.bind(null, session.id, e.id)} className="flex gap-2">
+                    <select name="status" defaultValue={e.status} className="rounded border border-slate-300 bg-white px-2 py-1 text-xs">
+                      {enrollmentStatuses.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                    </select>
+                    <button className="text-xs text-brand-700 hover:underline">OK</button>
+                  </form>
+                </td>
+                <td className="py-2 text-right">
+                  <form action={removeEnrollment.bind(null, session.id, e.id)}><button className="text-xs text-red-600 hover:underline">Désinscrire</button></form>
+                </td>
+              </tr>
+            ))}
+            {session.enrollments.length === 0 && <tr><td colSpan={5} className="py-2 text-slate-500">Aucun inscrit.</td></tr>}
+          </tbody>
+        </table>
+        <EnrollmentForm
+          action={addEnrollment.bind(null, session.id)}
+          learners={learners.filter((l) => !enrolledIds.has(l.id)).map((l) => ({ value: l.id, label: `${l.lastName} ${l.firstName}${l.company ? ` (${l.company.name})` : ""}` }))}
+          funders={funders.map((f) => ({ value: f.id, label: f.name }))}
+        />
+        <p className="text-xs text-slate-500">Statuts : {enrollmentStatuses.map((s) => label(enrollmentStatuses, s.value)).join(", ")}. Une inscription au-delà des places disponibles passe en liste d&apos;attente.</p>
+      </section>
+
+      <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-5">
+        <h2 className="text-lg font-semibold">Informations</h2>
+        <SessionForm
+          action={updateSession.bind(null, session.id)}
+          programs={programs.map((p) => ({ value: p.id, label: p.title }))}
+          companies={companies.map((c) => ({ value: c.id, label: c.name }))}
+          values={{
+            programId: session.programId, type: session.type, status: session.status, companyId: session.companyId,
+            reference: session.reference, location: session.location, isRemote: session.isRemote,
+            maxLearners: session.maxLearners?.toString() ?? null, priceExclTax: session.priceExclTax?.toString() ?? null,
+          }}
+          submitLabel="Enregistrer"
+        />
+        <form action={deleteSession.bind(null, session.id)}><button className="text-sm text-red-600 hover:underline">Supprimer la session</button></form>
+      </section>
+    </div>
+  );
+}

@@ -7,7 +7,7 @@ Stack : Next.js 15 (App Router, TypeScript), Tailwind CSS 4, Prisma 6, PostgreSQ
 ## Démarrer en local
 
 1. Installer Node.js 22 et PostgreSQL 16 (ou `docker run -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:16`).
-2. `cp .env.example .env` puis adapter `DATABASE_URL`.
+2. `cp .env.example .env` puis adapter `DATABASE_URL`. Le serveur doit tourner avec `TZ=Europe/Paris` pour que les horaires des créneaux soient justes.
 3. `npm install`
 4. `npm run db:migrate` (crée les tables)
 5. `npm run db:seed` (organisme et formations de démonstration)
@@ -19,7 +19,7 @@ Stack : Next.js 15 (App Router, TypeScript), Tailwind CSS 4, Prisma 6, PostgreSQ
 - [x] Mise en page, tableau de bord
 - [x] Module Formations : liste, recherche, création, modification, suppression
 - [x] Contacts : entreprises, stagiaires, formateurs, financeurs
-- [ ] Sessions, créneaux, inscriptions
+- [x] Sessions, créneaux, formateurs, inscriptions (liste d'attente automatique)
 - [ ] Documents PDF
 - [ ] Devis et factures
 - [ ] Authentification et rôles
