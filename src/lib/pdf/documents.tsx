@@ -1,4 +1,4 @@
-import { Text, View } from "@react-pdf/renderer";
+import { Image, Text, View } from "@react-pdf/renderer";
 import type { EnrollmentDoc, SessionDoc } from "./data";
 import { attendedHours, plannedHours, slotHours } from "./data";
 import { Doc, DocPage, Field, Lines, fmtDate, fmtDay, fmtEuros, fmtHours, fmtTime, s, tz } from "./layout";
@@ -225,13 +225,30 @@ export function AttendanceSheetPdf({ session }: { session: SessionDoc }) {
     <Doc title="Feuille d'émargement">
       {[...days.values()].map((slots) => {
         const colW = (100 - nameW) / slots.length;
-        const row = (label: string, sub: string | null, key: string) => (
+        const row = (label: string, sub: string | null, key: string, who: { learnerId?: string; trainerId?: string }) => (
           <View key={key} style={s.row} wrap={false}>
             <View style={[s.cell, { width: `${nameW}%`, height: 42 }]}>
               <Text style={s.bold}>{label}</Text>
               {sub && <Text style={s.small}>{sub}</Text>}
             </View>
-            {slots.map((sl) => <View key={sl.id} style={[s.cell, { width: `${colW}%`, height: 42 }]} />)}
+            {slots.map((sl) => {
+              const a = sl.attendances.find((x) => (who.learnerId ? x.learnerId === who.learnerId : x.trainerId === who.trainerId));
+              return (
+                <View key={sl.id} style={[s.cell, { width: `${colW}%`, height: 42, alignItems: "center", justifyContent: "center" }]}>
+                  {a?.signature ? (
+                    <>
+                      {/* eslint-disable-next-line jsx-a11y/alt-text */}
+                      <Image src={a.signature} style={{ height: 26, objectFit: "contain" }} />
+                      <Text style={{ fontSize: 6, color: "#64748b" }}>signé électroniquement le {fmtDate(a.signedAt)} à {fmtTime(a.signedAt!)}</Text>
+                    </>
+                  ) : a && !a.present ? (
+                    <Text style={{ color: "#b91c1c" }}>Absent</Text>
+                  ) : a?.present ? (
+                    <Text style={s.small}>Présent (saisie manuelle)</Text>
+                  ) : null}
+                </View>
+              );
+            })}
           </View>
         );
         return (
@@ -248,9 +265,9 @@ export function AttendanceSheetPdf({ session }: { session: SessionDoc }) {
                 </View>
               ))}
             </View>
-            {session.enrollments.map((e) => row(learnerName(e), e.company?.name ?? null, e.id))}
+            {session.enrollments.map((e) => row(learnerName(e), e.company?.name ?? null, e.id, { learnerId: e.learnerId }))}
             <Text style={[s.h2, { marginTop: 16 }]}>Formateur(s)</Text>
-            {session.trainers.map((t) => row(`${t.trainer.firstName} ${t.trainer.lastName}`, null, t.trainerId))}
+            {session.trainers.map((t) => row(`${t.trainer.firstName} ${t.trainer.lastName}`, null, t.trainerId, { trainerId: t.trainerId }))}
           </DocPage>
         );
       })}

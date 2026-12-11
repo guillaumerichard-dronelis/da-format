@@ -24,3 +24,6 @@ Stack : Next.js 15 (App Router, TypeScript), Tailwind CSS 4, Prisma 6, PostgreSQ
 - [x] Paramètres de l'organisme (SIRET, NDA, adresse)
 - [x] Facturation : devis, factures, avoirs, subrogation financeur, paiements, PDF
 - [x] Authentification (sessions en base, mots de passe bcrypt), rôles administrateur et gestionnaire, gestion des utilisateurs
+- [x] Extranets stagiaire et formateur, émargement électronique (signature sur écran), saisie manuelle de présence
+- [ ] Évaluations (positionnement, satisfaction à chaud et à froid)
+- [ ] BPF et tableau de bord Qualiopi

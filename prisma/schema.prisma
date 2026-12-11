@@ -348,6 +348,9 @@ model Attendance {
   signature String? // image de signature (data URL ou clé de stockage)
   signedAt  DateTime?
   ipAddress String?
+
+  @@unique([slotId, learnerId])
+  @@unique([slotId, trainerId])
 }
 
 model DocumentTemplate {

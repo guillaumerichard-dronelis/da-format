@@ -176,3 +176,23 @@ export async function removeEnrollment(sessionId: string, enrollmentId: string) 
   await db.enrollment.delete({ where: { id: enrollmentId, sessionId } });
   revalidatePath(`/sessions/${sessionId}`);
 }
+
+/** Saisie manuelle de la présence par le gestionnaire (sans signature). */
+export async function setAttendance(sessionId: string, slotId: string, learnerId: string, value: "present" | "absent" | "clear") {
+  await ownedSession(sessionId);
+  const slot = await db.sessionSlot.findFirst({ where: { id: slotId, sessionId } });
+  const enrolled = await db.enrollment.findFirst({ where: { sessionId, learnerId } });
+  if (!slot || !enrolled) return;
+  const existing = await db.attendance.findUnique({ where: { slotId_learnerId: { slotId, learnerId } } });
+  if (existing?.signature) return; // une signature ne s'écrase pas
+  if (value === "clear") {
+    if (existing) await db.attendance.delete({ where: { id: existing.id } });
+  } else {
+    await db.attendance.upsert({
+      where: { slotId_learnerId: { slotId, learnerId } },
+      create: { slotId, learnerId, present: value === "present" },
+      update: { present: value === "present" },
+    });
+  }
+  revalidatePath(`/sessions/${sessionId}`);
+}
