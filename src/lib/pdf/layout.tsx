@@ -1,6 +1,8 @@
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { ReactNode } from "react";
-import type { SessionDoc } from "./data";
+import type { Organization } from "@prisma/client";
+
+type SessionDoc = { organization: Organization };
 
 export const tz = "Europe/Paris";
 export const fmtDate = (d: Date | null | undefined) =>

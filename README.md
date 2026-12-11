@@ -22,5 +22,5 @@ Stack : Next.js 15 (App Router, TypeScript), Tailwind CSS 4, Prisma 6, PostgreSQ
 - [x] Sessions, créneaux, formateurs, inscriptions (liste d'attente automatique)
 - [x] Documents PDF : programme, convention ou contrat, convocation, émargement, certificat de réalisation, attestation de fin de formation
 - [x] Paramètres de l'organisme (SIRET, NDA, adresse)
-- [ ] Devis et factures
+- [x] Facturation : devis, factures, avoirs, subrogation financeur, paiements, PDF
 - [ ] Authentification et rôles

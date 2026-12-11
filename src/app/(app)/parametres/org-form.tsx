@@ -13,9 +13,12 @@ const fields = [
   { name: "email", label: "Email" },
   { name: "phone", label: "Téléphone" },
   { name: "legalNotice", label: "Mentions en pied de document", wide: true, textarea: true },
+  { name: "iban", label: "IBAN (affiché sur les factures)" },
+  { name: "bic", label: "BIC" },
+  { name: "paymentTermDays", label: "Délai de paiement (jours)" },
 ];
 
-export function OrgForm({ values }: { values: Record<string, string | null> }) {
+export function OrgForm({ values }: { values: Record<string, string | null | boolean | number> }) {
   const [state, action, pending] = useActionState<OrgState, FormData>(saveOrganization, {});
   return (
     <form action={action} className="grid max-w-3xl grid-cols-1 gap-5 sm:grid-cols-2">
@@ -23,12 +26,16 @@ export function OrgForm({ values }: { values: Record<string, string | null> }) {
         <label key={f.name} className={`flex flex-col gap-1 ${f.wide ? "sm:col-span-2" : ""}`}>
           <span className="text-sm font-medium">{f.label}</span>
           {f.textarea ? (
-            <textarea name={f.name} defaultValue={values[f.name] ?? ""} rows={3} className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm" />
+            <textarea name={f.name} defaultValue={String(values[f.name] ?? "")} rows={3} className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm" />
           ) : (
-            <input name={f.name} defaultValue={values[f.name] ?? ""} className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm" />
+            <input name={f.name} defaultValue={String(values[f.name] ?? "")} className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm" />
           )}
         </label>
       ))}
+      <label className="flex items-center gap-2 sm:col-span-2">
+        <input type="checkbox" name="vatExempt" defaultChecked={Boolean(values.vatExempt)} />
+        <span className="text-sm">Exonéré de TVA (article 261.4.4° a du CGI, formation professionnelle continue)</span>
+      </label>
       {state.error && <p className="text-sm text-red-600 sm:col-span-2">{state.error}</p>}
       {state.ok && <p className="text-sm text-brand-700 sm:col-span-2">Paramètres enregistrés.</p>}
       <div className="sm:col-span-2">

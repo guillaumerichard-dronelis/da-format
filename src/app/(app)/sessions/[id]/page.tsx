@@ -6,6 +6,7 @@ import { formatEuros } from "@/lib/format";
 import { enrollmentStatuses, label } from "@/lib/session-labels";
 import { EnrollmentForm, SessionForm, SlotForm } from "../forms";
 import { StatusBadge } from "../status-badge";
+import { invoiceSession } from "../../facturation/actions";
 import {
   addEnrollment, addSlot, addTrainer, deleteSession, deleteSlot, removeEnrollment, removeTrainer, setEnrollmentStatus, updateSession,
 } from "../actions";
@@ -105,7 +106,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
               <tr key={e.id} className="border-t border-slate-100">
                 <td className="py-2"><Link href={`/stagiaires/${e.learnerId}`} className="text-brand-700 hover:underline">{e.learner.firstName} {e.learner.lastName}</Link></td>
                 <td className="py-2">{e.company?.name ?? "—"}</td>
-                <td className="py-2">{e.funder?.name ?? "—"}</td>
+                <td className="py-2">{e.funder ? `${e.funder.name}${e.fundedAmount !== null ? ` (${formatEuros(e.fundedAmount)})` : ""}` : "—"}{e.invoiced && <span className="ml-2 rounded bg-brand-50 px-1.5 text-xs text-brand-700">facturé</span>}</td>
                 <td className="py-2">
                   <form action={setEnrollmentStatus.bind(null, session.id, e.id)} className="flex gap-2">
                     <select name="status" defaultValue={e.status} className="rounded border border-slate-300 bg-white px-2 py-1 text-xs">
@@ -137,6 +138,13 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
           learners={learners.filter((l) => !enrolledIds.has(l.id)).map((l) => ({ value: l.id, label: `${l.lastName} ${l.firstName}${l.company ? ` (${l.company.name})` : ""}` }))}
           funders={funders.map((f) => ({ value: f.id, label: f.name }))}
         />
+        {session.enrollments.some((e) => !e.invoiced && (e.status === "PRE_REGISTERED" || e.status === "CONFIRMED")) && (
+          <form action={invoiceSession.bind(null, session.id)}>
+            <button className="rounded-md border border-brand-600 px-4 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50">
+              Facturer les inscriptions non facturées
+            </button>
+          </form>
+        )}
         <p className="text-xs text-slate-500">Statuts : {enrollmentStatuses.map((s) => label(enrollmentStatuses, s.value)).join(", ")}. Une inscription au-delà des places disponibles passe en liste d&apos;attente.</p>
       </section>
 
