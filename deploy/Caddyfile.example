@@ -1,0 +1,6 @@
+# Variante si le VPS utilise Caddy (HTTPS automatique) : bloc à ajouter au Caddyfile existant.
+formation.example.fr {
+    reverse_proxy 127.0.0.1:3100 {
+        header_up X-Forwarded-For {remote_host}
+    }
+}

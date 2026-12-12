@@ -33,6 +33,10 @@ Stack : Next.js 15 (App Router, TypeScript), Tailwind CSS 4, Prisma 6, PostgreSQ
 - [x] E-learning : parcours (chapitres, vidéos, ressources, quiz notés avec seuil), rattachés aux sessions, suivi de progression des stagiaires
 - [x] API REST `/api/v1` (clés d'API, pagination) et webhooks signés (HMAC-SHA256) : voir Paramètres > API et webhooks
 
+## Mise en production
+
+Voir [deploy/README.md](deploy/README.md) : Docker isolé (application, PostgreSQL, sauvegardes quotidiennes) derrière le serveur web existant.
+
 ## API et webhooks
 
 - Créez une clé dans **Paramètres > API et webhooks** (administrateurs), puis appelez l'API avec `Authorization: Bearer <clé>`.

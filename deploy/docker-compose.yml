@@ -1,0 +1,69 @@
+# DA-Format en production : application + PostgreSQL, isolés dans leur propre projet et réseau Docker.
+# Rien n'est exposé publiquement : l'application écoute sur 127.0.0.1:${APP_PORT}, derrière le
+# serveur web déjà présent sur le VPS (Nginx, Caddy…). La base n'est jamais exposée.
+name: daformat
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: daformat
+      POSTGRES_USER: daformat
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?définissez POSTGRES_PASSWORD dans deploy/.env}
+      TZ: Europe/Paris
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U daformat -d daformat"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [internal]
+
+  app:
+    build:
+      context: ..
+    image: daformat-app:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://daformat:${POSTGRES_PASSWORD}@db:5432/daformat?schema=public
+      TZ: Europe/Paris
+      # Uniquement pour un accès de test en HTTP direct (sans nom de domaine ni HTTPS).
+      INSECURE_COOKIES: ${INSECURE_COOKIES:-0}
+    ports:
+      # APP_BIND=0.0.0.0 rend le port accessible depuis Internet (test sans serveur web devant).
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-3100}:3000"
+    networks: [internal]
+
+  # Sauvegarde quotidienne de la base dans deploy/backups (14 jours conservés).
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      TZ: Europe/Paris
+    volumes:
+      - ./backups:/backups
+    entrypoint:
+      - sh
+      - -c
+      - |
+        while true; do
+          pg_dump -h db -U daformat -d daformat -Fc -f /backups/daformat-$$(date +%Y%m%d-%H%M).dump
+          find /backups -name 'daformat-*.dump' -mtime +14 -delete
+          sleep 86400
+        done
+    networks: [internal]
+
+volumes:
+  db-data:
+
+networks:
+  internal:
