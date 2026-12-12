@@ -32,8 +32,11 @@ services:
     environment:
       DATABASE_URL: postgresql://daformat:${POSTGRES_PASSWORD}@db:5432/daformat?schema=public
       TZ: Europe/Paris
+      # Uniquement pour un accès de test en HTTP direct (sans nom de domaine ni HTTPS).
+      INSECURE_COOKIES: ${INSECURE_COOKIES:-0}
     ports:
-      - "127.0.0.1:${APP_PORT:-3100}:3000"
+      # APP_BIND=0.0.0.0 rend le port accessible depuis Internet (test sans serveur web devant).
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-3100}:3000"
     networks: [internal]
 
   # Sauvegarde quotidienne de la base dans deploy/backups (14 jours conservés).

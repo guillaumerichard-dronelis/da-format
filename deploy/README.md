@@ -56,6 +56,10 @@ docker compose -f deploy/docker-compose.yml run --rm \
   app node prisma/bootstrap.mjs
 ```
 
+## Variante : test direct sur un port, sans domaine
+
+Dans `deploy/.env`, ajoutez `APP_BIND=0.0.0.0`, `INSECURE_COOKIES=1` et un `APP_PORT` libre, puis relancez. L'application est alors joignable sur `http://IP-DU-VPS:APP_PORT`. Les échanges ne sont pas chiffrés : à réserver aux essais, puis repasser derrière HTTPS (section suivante) et retirer ces deux lignes.
+
 ## 6. Nom de domaine et HTTPS
 
 1. Créez un sous-domaine (ex. `formation.votre-domaine.fr`) avec un enregistrement **A** vers l'IP du VPS (zone DNS chez OVH).
