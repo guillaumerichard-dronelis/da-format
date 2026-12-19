@@ -65,11 +65,23 @@ def funder_type(name):
     if re.search(r'OPCO|AKTO|ATLAS|CONSTRUCTYS|OCAPIAT|AFDAS|UNIFORMATION|FAFIEC|AGEFICE|FIFPL|FAF', n): return 'OPCO'
     return 'OTHER'
 
+def _first(enr):
+    seen = {}
+    for e in enr:
+        seen.setdefault(e['learnerKey'], e)
+    return seen.values()
+
 programs, rooms, trainers, companies, funders, learners, sessions = {}, {}, {}, {}, {}, {}, []
 warnings = []
 
+NAME2EMAIL = {}
+for _v in det.values():
+    for _c in _v.get('c', []):
+        for _n, _e in _c[3]:
+            if _e: NAME2EMAIL.setdefault(' '.join(_n.upper().split()), _e.lower())
+
 def learner_key(name, email):
-    return (email or '').lower() or 'nom:' + name.upper()
+    return (email or '').lower() or NAME2EMAIL.get(' '.join(name.upper().split())) or 'nom:' + ' '.join(name.upper().split())
 
 for s in raw['sessions']:
     sid = s['id']; P = s['pages']; f = (P.get('edit') or {}).get('fields') or {}
@@ -152,7 +164,7 @@ for s in raw['sessions']:
             for tn, em in people:
                 fn, ln = split_name(tn)
                 lk = learner_key(tn, em)
-                learners.setdefault(lk, dict(firstName=fn, lastName=ln, email=(em or None), companyKey=None))
+                learners.setdefault(lk, dict(firstName=fn, lastName=ln, email=(em or (lk if '@' in lk else None)), companyKey=None))
                 enr.append(dict(learnerKey=lk, companyKey=None, funderKey=fkey, priceExclTax=price))
 
     if s['status'] == 'archived' or (end and end < TODAY):
@@ -170,7 +182,7 @@ for s in raw['sessions']:
         companyKey=uniq[0] if len(uniq) == 1 and len(D.get('c', [])) == 1 else None,
         roomKey=room, location=room or (None if remote else room_free) or ('À distance' if remote else None),
         isRemote=remote, priceExclTax=price, startDate=start, endDate=end, slots=slots,
-        trainerKeys=list(dict.fromkeys(tkeys)), enrollments=list({e['learnerKey']: e for e in enr}.values())))
+        trainerKeys=list(dict.fromkeys(tkeys)), enrollments=list(_first(enr))))
 
 out = dict(source='digiforma', exportedAt=raw.get('exported_at'), programs=programs, rooms=rooms, trainers=trainers,
            companies=companies, funders=funders, learners=learners, sessions=sessions)
