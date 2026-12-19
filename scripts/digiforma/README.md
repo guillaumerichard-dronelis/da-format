@@ -21,3 +21,11 @@ docker exec daformat-app-1 node prisma/import-digiforma.mjs /tmp/digiforma-impor
 ```
 
 Les fichiers de données contiennent des informations personnelles : ne pas les committer.
+
+## CRM (opportunités)
+
+`python3 -I scripts/digiforma/normalize_crm.py crm.json actions.json programmes.json digiforma-crm-import.json`
+puis `node prisma/import-digiforma-crm.mjs digiforma-crm-import.json [--dry-run]`.
+Chaque opportunité garde sa référence Digiforma dans `source` (« Digiforma #id ») : un second passage
+n'en recrée aucune. L'étape Digiforma d'origine, le statut client, le financement et le commercial
+sont repris dans la demande initiale ; l'historique des actions devient des notes.
